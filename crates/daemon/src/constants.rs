@@ -314,7 +314,7 @@ pub const TELEMETRY_INTERVAL: Duration = Duration::from_secs(1);
 /// Update check cadence, request timeout and the release feed.
 pub const UPDATE_CHECK_INTERVAL: Duration = Duration::from_hours(6);
 pub const UPDATE_TIMEOUT: Duration = Duration::from_secs(15);
-pub const RELEASES_URL: &str = "https://api.github.com/repos/SnowSquire/siphon/releases/latest";
+pub const RELEASES_URL: &str = "https://api.github.com/repos/ozeniken/siphon/releases/latest";
 
 /// How often the QUIC verifier's trust snapshot is re-read from `peers.json`
 /// and `pairing.json`. The verifier itself never touches a file, so this is
