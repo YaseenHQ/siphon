@@ -38,6 +38,11 @@ plain tool labels, no explanatory narration.
   the close button replicates the Windows tray-hide veto rather than calling
   `window.close()` there. ZGUI does not expose Snap Layouts.
 
+- Motion marks a change, never a steady state: the daemon dot pulses while
+  connecting and is still once connected. Moving parts use a strong ease-out
+  (`cubic-bezier(0.23, 1, 0.32, 1)`) under 200ms. Buttons answer a press with a
+  darker shade. Ticking numbers use tabular figures.
+
 ## Typography
 
 - **Archivo** variable (`UIFont`) for UI text: axes `wght` 100–900 and `wdth`
@@ -54,7 +59,7 @@ plain tool labels, no explanatory narration.
 
 - 44px, paper background, one hairline bottom border. Left: logo (embedded
   `icons/icon.png` through `ImageBytes`), "Siphon" wordmark, divider, daemon
-  status (pulsing green dot when connected, amber while connecting, pipeline
+  status (green dot when connected, pulsing amber while connecting, pipeline
   and recording counts — hidden below 900px). Center: Manage / Watch segmented
   control in a recessed track with the active segment raised. Right: account
   login/avatar from `config.account` (dim grey avatar when signed out), then

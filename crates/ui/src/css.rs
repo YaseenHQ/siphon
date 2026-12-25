@@ -177,11 +177,12 @@ pub const SHEET: &str = css!(
     background-color: var(--amber);
     flex: none;
     opacity: 0.9;
+    animation: livePulse 1.8s ease-in-out infinite;
 }
 .status-dot.connected {
     background-color: oklch(0.689 0.187 148.9);
     box-shadow: 0 0 0 3px oklch(0.689 0.187 148.9 / 0.16);
-    animation: livePulse 2.2s ease-in-out infinite;
+    animation: none;
 }
 .status-sep {
     width: 1px;
@@ -519,7 +520,7 @@ pub const SHEET: &str = css!(
     transform: translateX(0);
     transition-property: transform;
     transition-duration: var(--zui-motion-duration-normal);
-    transition-timing-function: ease;
+    transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 .app .zui-switch:checked > .zui-switch__thumb,
 .app .zui-switch.zui-switch--sm:checked > .zui-switch__thumb {
@@ -731,6 +732,19 @@ pub const SHEET: &str = css!(
     border-bottom: 1px solid var(--line-2);
     flex-wrap: wrap;
     align-items: center;
+}
+/* Counters that tick must not nudge what sits beside them. */
+.head-note,
+.topbar-status,
+.ch-meta,
+.rec-meta,
+.notif-time,
+.row-status-word {
+    font-variant-numeric: tabular-nums;
+}
+.toolbar .head-note {
+    display: block;
+    min-width: 96px;
 }
 .toolbar__title {
     display: flex;
@@ -957,9 +971,6 @@ pub const SHEET: &str = css!(
     font-size: 13px;
     margin-top: 1px;
 }
-.ch-meta.err-meta {
-    color: var(--warn-fg);
-}
 .ch-meta {
     color: var(--ink-3);
     font-size: 12px;
@@ -968,6 +979,11 @@ pub const SHEET: &str = css!(
     overflow: hidden;
     text-overflow: ellipsis;
     font-variation-settings: "wght" 400, "wdth" 85;
+}
+/* An error is read in full, so it wraps instead of being cut. */
+.ch-meta.err-meta {
+    color: var(--warn-fg);
+    white-space: normal;
 }
 .ch-toggles {
     display: flex;
@@ -1708,7 +1724,7 @@ pub const SHEET: &str = css!(
     transform: translateY(105%);
     transition-property: transform;
     transition-duration: 180ms;
-    transition-timing-function: ease;
+    transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 .app.immersive.strip-peek .functional-strip {
     transform: translateY(0);
@@ -2830,6 +2846,22 @@ pub const SHEET: &str = css!(
         width: 230px;
         flex: 0 1 230px;
     }
+}
+
+/* Pressing answers with a shade, not a scale: glyphs must not be scaled.
+   Last in the sheet, so it wins over the hover rules above. */
+.btn:active,
+.btn-ghost-dark:active,
+.rec-stop-btn:active,
+.pin-btn:active,
+.row-remove-btn:active {
+    background-color: var(--line);
+}
+.btn-dark:active,
+.btn-sync:active,
+.watch-row-btn:active {
+    background-color: oklch(0.424 0.199 265.6);
+    border-color: oklch(0.424 0.199 265.6);
 }
 "####
 );

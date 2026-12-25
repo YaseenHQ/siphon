@@ -2550,7 +2550,11 @@ fn ChannelRow(
                     .unwrap_or_else(|| "No game".to_owned());
                 let mut parts = vec![game];
                 if let Some(viewers) = c.viewers {
-                    parts.push(format!("{} viewers", format_count(viewers)));
+                    parts.push(format!(
+                        "{} viewer{}",
+                        format_count(viewers),
+                        if viewers == 1 { "" } else { "s" }
+                    ));
                 }
                 if let Some(points) = c.points
                     && let Some(streak) = points.streak_value
