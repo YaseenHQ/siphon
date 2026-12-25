@@ -38,6 +38,8 @@ mod sha1;
 use std::collections::BTreeMap;
 use std::error::Error;
 use std::path::PathBuf;
+use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::Ordering;
 
 use clap::Args;
 use clap::Parser;
@@ -237,16 +239,62 @@ fn selected_logins(dir: &std::path::Path, requested: &[String]) -> Vec<String> {
     capture::captured_logins(dir)
 }
 
+/// Threads worth starting for CPU-bound work.
+fn worker_count() -> usize {
+    std::thread::available_parallelism().map_or(1, std::num::NonZero::get)
+}
+
+/// `work` over `items` on every core, results in input order. Workers take
+/// the next item as they finish one, so uneven items still balance.
+fn parallel_map<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    if let [item] = items {
+        return vec![work(item)];
+    }
+    let next = AtomicUsize::new(0);
+    let worker = || {
+        let mut done = Vec::new();
+        while let Some((index, item)) = {
+            let index = next.fetch_add(1, Ordering::Relaxed);
+            items.get(index).map(|item| (index, item))
+        } {
+            done.push((index, work(item)));
+        }
+        done
+    };
+    let mut results: Vec<(usize, R)> = std::thread::scope(|scope| {
+        // Collected so every worker is running before the first join.
+        #[allow(clippy::needless_collect)]
+        let handles: Vec<_> = (0..worker_count().min(items.len()))
+            .map(|_| scope.spawn(worker))
+            .collect();
+        handles
+            .into_iter()
+            .flat_map(|handle| match handle.join() {
+                Ok(done) => done,
+                Err(panic) => std::panic::resume_unwind(panic),
+            })
+            .collect()
+    });
+    results.sort_by_key(|(index, _)| *index);
+    results.into_iter().map(|(_, result)| result).collect()
+}
+
 fn analyze(args: &AnalyzeArgs) -> Result<(), Box<dyn Error>> {
     let logins = capture::captured_logins(&args.dir);
     let mut streams: BTreeMap<String, CapturedAudio> = BTreeMap::new();
-    for login in &logins {
+    let loads = parallel_map(&logins, |login| {
         let login_dir = args.dir.join(login);
-        if !login_dir.join("audio.pcm").exists() {
+        login_dir
+            .join("audio.pcm")
+            .exists()
+            .then(|| CapturedAudio::load(&login_dir))
+    });
+    for (login, load) in logins.iter().zip(loads) {
+        let Some(load) = load else {
             eprintln!("analyze: {login} has no audio.pcm (run decode); skipped");
             continue;
-        }
-        match CapturedAudio::load(&login_dir) {
+        };
+        match load {
             Ok(loaded) => {
                 println!(
                     "analyze: {login} {} samples ({:.1} s @ {SAMPLE_RATE} Hz)",
@@ -290,12 +338,15 @@ fn analyze(args: &AnalyzeArgs) -> Result<(), Box<dyn Error>> {
     };
     let started = std::time::Instant::now();
     let mut reports = Vec::new();
-    for (a, b) in &pairs {
-        let (Some(audio_a), Some(audio_b)) = (streams.get(a), streams.get(b)) else {
+    let analyzed = parallel_map(&pairs, |(a, b)| {
+        let (audio_a, audio_b) = (streams.get(a)?, streams.get(b)?);
+        Some(analyze::analyze_pair(audio_a, audio_b, &params))
+    });
+    for ((a, b), report) in pairs.iter().zip(analyzed) {
+        let Some(report) = report else {
             eprintln!("analyze: pair {a}:{b} not loaded; skipped");
             continue;
         };
-        let report = analyze::analyze_pair(audio_a, audio_b, &params);
         print_pair(&report);
         reports.push(report);
     }

@@ -32,6 +32,9 @@
 //! which is what makes it seamless on a live 30 s ring buffer: between
 //! measurements the *prediction* carries the current offset.
 
+use std::borrow::Cow;
+use std::sync::LazyLock;
+
 use serde::Deserialize;
 use serde::Serialize;
 
@@ -120,16 +123,20 @@ impl CapturedAudio {
     /// Slice `len` samples starting at wall-sample `wall_start` (in the
     /// pair-normalised wall coordinates of [`analyze_pair`], where
     /// `offset_norm` has already been applied), zero-padding outside.
-    fn wall_slice(&self, offset_norm: i64, wall_start: i64, len: usize) -> Vec<f64> {
+    /// Borrows when the slice lies inside the capture, which is nearly always.
+    fn wall_slice(&self, offset_norm: i64, wall_start: i64, len: usize) -> Cow<'_, [f64]> {
         let start = wall_start - offset_norm;
-        let mut out = vec![0.0; len];
-        for (slot_index, slot) in out.iter_mut().enumerate() {
-            let source = start + slot_index as i64;
-            if source >= 0 && (source as usize) < self.pcm.len() {
-                *slot = self.pcm[source as usize];
-            }
+        let clamp = |at: i64| at.clamp(0, self.pcm.len() as i64) as usize;
+        let inside = &self.pcm[clamp(start)..clamp(start + len as i64)];
+        if inside.len() == len {
+            return Cow::Borrowed(inside);
         }
-        out
+        let mut out = vec![0.0; len];
+        if !inside.is_empty() {
+            let at = (clamp(start) as i64 - start) as usize;
+            out[at..at + inside.len()].copy_from_slice(inside);
+        }
+        Cow::Owned(out)
     }
 }
 
@@ -208,8 +215,8 @@ pub fn analyze_pair(a: &CapturedAudio, b: &CapturedAudio, params: &Params) -> Pa
     let base = raw_a.min(raw_b);
     let (off_a, off_b) = (raw_a - base, raw_b - base);
 
-    let (coarse_lag_samples, envelope_corr) = coarse_envelope_lag(a, b, off_a, off_b);
     let (env_a, env_b) = placed_envelopes(a, b, off_a, off_b);
+    let (coarse_lag_samples, envelope_corr) = coarse_envelope_lag(&env_a, &env_b);
 
     // Earliest wall centre where a full acquisition buffer fits in A.
     let acq_len = (params.acquisition_secs * SR).round() as i64;
@@ -224,18 +231,25 @@ pub fn analyze_pair(a: &CapturedAudio, b: &CapturedAudio, params: &Params) -> Pa
             continue;
         }
         let corr_needed = if attempt == 0 { 0.12 } else { 0.25 };
-        let mut centre = first_centre;
         let tries_end =
             (first_centre + (120.0 * SR) as i64).min(off_a + a.pcm.len() as i64 - acq_len / 2);
-        while centre <= tries_end {
-            if let Some((lag, corr)) = acquire_at(a, b, off_a, off_b, centre, *pred_lag, params)
-                && corr > corr_needed
-            {
-                acquisition = Some((centre, lag));
-                break;
-            }
-            centre += (10.0 * SR) as i64;
-        }
+        let centres: Vec<i64> = (first_centre..=tries_end)
+            .step_by((10.0 * SR) as usize)
+            .collect();
+        // The earliest centre that locks wins. The first one usually does, so
+        // it runs alone; only after it fails are the others tried side by side.
+        let (first, rest) = centres.split_at(centres.len().min(1));
+        acquisition = std::iter::once(first)
+            .chain(rest.chunks(crate::worker_count()))
+            .find_map(|batch| {
+                let lags = crate::parallel_map(batch, |&centre| {
+                    acquire_at(a, b, off_a, off_b, centre, *pred_lag, corr_needed, params)
+                });
+                batch
+                    .iter()
+                    .zip(lags)
+                    .find_map(|(&centre, lag)| Some((centre, lag?)))
+            });
         if acquisition.is_some() {
             break;
         }
@@ -373,7 +387,9 @@ impl Tracker {
 
 /// One acquisition attempt: GCC-PHAT on an `acquisition_secs` A-slice
 /// against a B-slice centred at the same wall time plus `pred_lag`,
-/// searching ±`range_secs`. Returns `(wall_lag_samples, plain_corr)`.
+/// searching ±`range_secs`. Returns the wall lag in samples when the plain
+/// correlation there exceeds `min_corr`.
+#[allow(clippy::too_many_arguments)] // signals + offsets + search + gate
 fn acquire_at(
     a: &CapturedAudio,
     b: &CapturedAudio,
@@ -381,8 +397,9 @@ fn acquire_at(
     off_b: i64,
     centre: i64,
     pred_lag: f64,
+    min_corr: f64,
     params: &Params,
-) -> Option<(f64, f64)> {
+) -> Option<f64> {
     let acq_len = (params.acquisition_secs * SR).round() as usize;
     let range = (params.range_secs * SR).round() as i64;
     let a_start = centre - (acq_len as i64) / 2;
@@ -395,34 +412,19 @@ fn acquire_at(
     if dsp::rms(&slice_b) <= 2e-4 {
         return None;
     }
-    let (slice_lag, _peak_phat) = dsp::gcc_weighted(
-        &slice_a,
-        &slice_b,
-        range,
-        range,
-        Weighting::PhAT,
-        Some((params.band_lo_hz, params.band_hi_hz)),
-        SR,
-        false,
-    );
     // SCOT consensus: a second weighting must land near the PHAT lag,
     // or the acquisition is treated as unproven (caller retries).
-    let (scot_lag, _) = dsp::gcc_weighted(
+    let slice_lag = dsp::gcc_consensus(
         &slice_a,
         &slice_b,
         range,
         range,
-        Weighting::Scot,
-        Some((params.band_lo_hz, params.band_hi_hz)),
+        (params.band_lo_hz, params.band_hi_hz),
         SR,
-        false,
-    );
-    if (scot_lag - slice_lag).abs() > 32.0 {
-        return None;
-    }
-    let wall_lag = pred_lag + (slice_lag - range as f64);
-    let corr = dsp::normalized_corr_at(&slice_a, &slice_b, slice_lag.round() as i64);
-    Some((wall_lag, corr))
+        32.0,
+        |lag| dsp::normalized_corr_at(&slice_a, &slice_b, lag.round() as i64) > min_corr,
+    )?;
+    Some(pred_lag + (slice_lag - range as f64))
 }
 
 /// Stage 2: sequential GCC-PHAT measurements fused by the tracker.
@@ -450,6 +452,7 @@ fn track_windows(
     }
 
     let mut windows = Vec::new();
+    let (mut decimate_a, mut decimate_b) = (Decimator::default(), Decimator::default());
     let mut rejects = 0usize;
     let mut windows_since_reacquire = usize::MAX;
     while centre + (window_len as i64) / 2 <= a_end_wall {
@@ -480,11 +483,9 @@ fn track_windows(
             // loss — the sinc refinement still lands at microseconds,
             // and speech/music sync lives below 3.8 kHz anyway. The
             // 16 kHz path remains for acquisition.
-            let dec_a = decimate2(&slice_a);
-            let dec_b = decimate2(&slice_b);
             let (offset_frac8, peak) = dsp::gcc_weighted(
-                &dec_a,
-                &dec_b,
+                decimate_a.run(&slice_a),
+                decimate_b.run(&slice_b),
                 0,
                 search / 2,
                 Weighting::PhAT,
@@ -568,9 +569,8 @@ fn track_windows(
                 rejects = 0;
                 let b_slice = b.wall_slice(off_b, start_wall + lag_env.round() as i64, window_len);
                 corr = dsp::normalized_corr_at(&slice_a, &b_slice, 0);
-            } else if let Some((lag, acq_corr)) =
-                acquire_at(a, b, off_a, off_b, centre, predicted, params)
-                && acq_corr > 0.35
+            } else if let Some(lag) =
+                acquire_at(a, b, off_a, off_b, centre, predicted, 0.35, params)
             {
                 *tracker = Tracker::new(centre as f64, lag);
                 lag_s = lag / SR;
@@ -623,55 +623,81 @@ fn placed_envelopes(
 
 /// Envelope coarse lag over the full overlap (acquisition fallback and
 /// PDT sanity check), in wall-coordinate samples, plus its cosine.
-fn coarse_envelope_lag(a: &CapturedAudio, b: &CapturedAudio, off_a: i64, off_b: i64) -> (i64, f64) {
-    let (wall_a, wall_b) = placed_envelopes(a, b, off_a, off_b);
-    let (first, values) = dsp::xcorr(&wall_a, &wall_b);
+fn coarse_envelope_lag(wall_a: &[f64], wall_b: &[f64]) -> (i64, f64) {
+    let (first, values) = dsp::xcorr(wall_a, wall_b);
     let (lag_blocks, _) = dsp::peak_in_range(&values, first, 0, i64::MAX / 2);
     let lag_blocks = lag_blocks.round() as i64;
-    let corr = dsp::normalized_corr_at(&wall_a, &wall_b, lag_blocks);
+    let corr = dsp::normalized_corr_at(wall_a, wall_b, lag_blocks);
     (lag_blocks * ENV_BLOCK as i64, corr)
 }
 
-/// Decimate by 2 with a 16-tap Kaiser lowpass (cutoff at half the
-/// input Nyquist, DC-normalised): the tracking GCC measurement runs
-/// at 8 kHz instead of 16 kHz for ~4x less FFT work.
-fn decimate2(slice: &[f64]) -> Vec<f64> {
-    const RADIUS: i64 = 8;
+const DECIMATE_RADIUS: usize = 8;
+const DECIMATE_TAPS: usize = 2 * DECIMATE_RADIUS;
+
+/// Kaiser lowpass for [`decimate2`]: cutoff at half the input Nyquist,
+/// DC-normalised.
+static DECIMATE_KERNEL: LazyLock<[f64; DECIMATE_TAPS]> = LazyLock::new(|| {
     const BETA: f64 = 8.0;
-    let i0_beta = bessel_i0(BETA);
-    let mut kernel = vec![0.0f64; (2 * RADIUS) as usize];
-    let mut sum = 0.0f64;
+    let mut kernel = [0.0f64; DECIMATE_TAPS];
     for (slot, weight) in kernel.iter_mut().enumerate() {
-        let d = (slot as i64 - RADIUS) as f64;
-        let sinc_half = if d == 0.0 {
-            1.0
-        } else {
-            (std::f64::consts::PI * d / 2.0).sin() / (std::f64::consts::PI * d / 2.0)
-        };
-        let ratio = d / RADIUS as f64;
-        let window = bessel_i0(BETA * (1.0 - ratio * ratio).max(0.0).sqrt()) / i0_beta;
-        *weight = sinc_half * window;
-        sum += *weight;
+        let d = slot as f64 - DECIMATE_RADIUS as f64;
+        *weight = dsp::sinc(d / 2.0) * dsp::kaiser(d / DECIMATE_RADIUS as f64, BETA);
     }
-    for weight in &mut kernel {
-        *weight /= sum;
-    }
-    let mut out = Vec::with_capacity(slice.len() / 2 + 1);
-    let mut centre = 0i64;
-    while centre < slice.len() as i64 {
-        let mut acc = 0.0f64;
-        for (slot, &weight) in kernel.iter().enumerate() {
-            let index = centre + slot as i64 - RADIUS;
-            if index >= 0
-                && let Some(&sample) = slice.get(index as usize)
-            {
-                acc += weight * sample;
-            }
+    let sum: f64 = kernel.iter().sum();
+    kernel.map(|weight| weight / sum)
+});
+
+/// Decimate-by-2 through [`DECIMATE_KERNEL`], reading zeros outside the
+/// slice: the tracking GCC measurement runs at 8 kHz instead of 16 kHz for
+/// ~4x less FFT work. Owns its buffers, so a track allocates them once.
+///
+/// Output `i` is `sum_j kernel[j] * slice[2i + j - RADIUS]`. Splitting the
+/// input into its even and odd samples makes every tap a contiguous run over
+/// `i`, so the loop computes several outputs per instruction.
+#[derive(Default)]
+struct Decimator {
+    even: Vec<f64>,
+    odd: Vec<f64>,
+    out: Vec<f64>,
+}
+
+impl Decimator {
+    fn run(&mut self, slice: &[f64]) -> &[f64] {
+        const PAD: usize = DECIMATE_RADIUS / 2;
+        const PHASE_TAPS: usize = DECIMATE_TAPS / 2;
+        let len = slice.len().div_ceil(2);
+        let end = PAD + len;
+        for phase in [&mut self.even, &mut self.odd] {
+            phase.resize(end + PAD, 0.0);
+            phase[..PAD].fill(0.0);
+            phase[end..].fill(0.0);
         }
-        out.push(acc);
-        centre += 2;
+        let (pairs, last) = slice.as_chunks::<2>();
+        let phases = self.even[PAD..].iter_mut().zip(&mut self.odd[PAD..]);
+        for ((even, odd), pair) in phases.zip(pairs) {
+            *even = pair[0];
+            *odd = pair[1];
+        }
+        if let [last] = last {
+            self.even[end - 1] = *last;
+            self.odd[end - 1] = 0.0;
+        }
+        let kernel = &*DECIMATE_KERNEL;
+        self.out.resize(len, 0.0);
+        for ((slot, even), odd) in self
+            .out
+            .iter_mut()
+            .zip(self.even.array_windows::<PHASE_TAPS>())
+            .zip(self.odd.array_windows::<PHASE_TAPS>())
+        {
+            let mut sum = 0.0;
+            for tap in 0..PHASE_TAPS {
+                sum += kernel[2 * tap] * even[tap] + kernel[2 * tap + 1] * odd[tap];
+            }
+            *slot = sum;
+        }
+        &self.out
     }
-    out
 }
 
 /// Envelope lag measurement around a prediction: trailing 30 s
@@ -747,22 +773,6 @@ fn envelope_lag(
     Some((lag_samples, peak, margin))
 }
 
-/// Modified Bessel function I₀ by its power series (for the Kaiser
-/// window; arguments here are ≤ β ≈ 9, so ~30 terms converge tightly).
-fn bessel_i0(x: f64) -> f64 {
-    let mut sum = 1.0f64;
-    let mut term = 1.0f64;
-    let quarter_x2 = x * x / 4.0;
-    for k in 1..64 {
-        term *= quarter_x2 / (f64::from(k) * f64::from(k));
-        sum += term;
-        if term < sum * 1e-15 {
-            break;
-        }
-    }
-    sum
-}
-
 /// Warp `source` onto reference timeline sample `i`: output sample `i`
 /// is `source[i + lag_fn(i)]`, evaluated by a Kaiser-windowed sinc
 /// interpolator — the variable-ratio resampler Chrome/WebRTC ship as
@@ -790,9 +800,7 @@ pub fn warp_pcm(source: &[f64], out_len: usize, lag_fn: impl Fn(f64) -> f64) -> 
     const PHASES: usize = 1024; // sub-sample kernel table resolution
     // Precompute one normalized kernel per sub-sample phase: tap j
     // reads source[base + j - RADIUS], distance d = frac - (j - RADIUS).
-    let taps = (2 * RADIUS) as usize;
-    let i0_beta = bessel_i0(BETA);
-    let mut kernels = vec![vec![0.0f64; taps]; PHASES];
+    let mut kernels = vec![[0.0f64; 2 * RADIUS as usize]; PHASES];
     for (phase, kernel) in kernels.iter_mut().enumerate() {
         let frac = phase as f64 / PHASES as f64;
         let mut sum = 0.0f64;
@@ -802,14 +810,7 @@ pub fn warp_pcm(source: &[f64], out_len: usize, lag_fn: impl Fn(f64) -> f64) -> 
                 *weight = 0.0;
                 continue;
             }
-            let sinc = if d.abs() < 1e-9 {
-                1.0
-            } else {
-                (std::f64::consts::PI * d).sin() / (std::f64::consts::PI * d)
-            };
-            let ratio = d / RADIUS as f64;
-            let window = bessel_i0(BETA * (1.0 - ratio * ratio).sqrt()) / i0_beta;
-            *weight = sinc * window;
+            *weight = dsp::sinc(d) * dsp::kaiser(d / RADIUS as f64, BETA);
             sum += *weight;
         }
         if sum.abs() > 1e-12 {
@@ -823,6 +824,13 @@ pub fn warp_pcm(source: &[f64], out_len: usize, lag_fn: impl Fn(f64) -> f64) -> 
         let frac = at - base as f64;
         let phase = ((frac * PHASES as f64) as usize).min(PHASES - 1);
         let kernel = &kernels[phase];
+        // Interior: every tap is in range and the kernel is normalised.
+        if let Some(taps) = usize::try_from(base - RADIUS)
+            .ok()
+            .and_then(|first| source.get(first..first + kernel.len()))
+        {
+            return dsp::dot(kernel, taps);
+        }
         let mut sum = 0.0f64;
         let mut weight_sum = 0.0f64;
         for (slot, &weight) in kernel.iter().enumerate() {
@@ -862,7 +870,18 @@ pub fn warp_pcm(source: &[f64], out_len: usize, lag_fn: impl Fn(f64) -> f64) -> 
         p += r;
     }
     // Base render: Kaiser sinc everywhere.
-    let mut out: Vec<f64> = pos.iter().map(|&at| sinc_at(at)).collect();
+    let mut out = vec![0.0f64; out_len];
+    let chunk = out_len.div_ceil(crate::worker_count()).max(1);
+    std::thread::scope(|scope| {
+        for (out, pos) in out.chunks_mut(chunk).zip(pos.chunks(chunk)) {
+            let sinc_at = &sinc_at;
+            scope.spawn(move || {
+                for (slot, &at) in out.iter_mut().zip(pos) {
+                    *slot = sinc_at(at);
+                }
+            });
+        }
+    });
     // Catch-up segments (|rate-1| > 0.2%): WSOLA-render, expanded by
     // 512 samples each side and equal-power crossfaded with the sinc
     // render at both edges so the mode switch itself is inaudible.
@@ -929,27 +948,21 @@ fn render_wsola(source: &[f64], pos: &[f64], start: usize, end: usize) -> Vec<f6
             // Best continuation of the previous frame's overlap:
             // candidate's first CORR_LEN samples should resemble
             // the previous frame's samples at +HOP.
+            let overlap = |at: i64| -> Option<&[f64]> {
+                let at = usize::try_from(at).ok()?;
+                source.get(at..at + CORR_LEN)
+            };
+            let previous = overlap(prev + HOP as i64);
+            let e_prev = previous.map_or(0.0, |previous| dsp::dot(previous, previous));
             let score = |cand: i64| -> f64 {
-                let (mut dot, mut e_prev, mut e_cand) = (0.0f64, 0.0f64, 0.0f64);
-                for offset in 0..CORR_LEN as i64 {
-                    let (Some(&pv), Some(&cv)) = (
-                        usize::try_from(prev + HOP as i64 + offset)
-                            .ok()
-                            .and_then(|i| source.get(i)),
-                        usize::try_from(cand + offset)
-                            .ok()
-                            .and_then(|i| source.get(i)),
-                    ) else {
-                        return f64::NEG_INFINITY;
-                    };
-                    dot += pv * cv;
-                    e_prev += pv * pv;
-                    e_cand += cv * cv;
-                }
+                let (Some(previous), Some(candidate)) = (previous, overlap(cand)) else {
+                    return f64::NEG_INFINITY;
+                };
+                let e_cand = dsp::dot(candidate, candidate);
                 if e_prev == 0.0 || e_cand == 0.0 {
                     f64::NEG_INFINITY
                 } else {
-                    dot / (e_prev * e_cand).sqrt()
+                    dsp::dot(previous, candidate) / (e_prev * e_cand).sqrt()
                 }
             };
             let (mut best, mut best_score) = (nominal, f64::NEG_INFINITY);
@@ -1259,6 +1272,40 @@ mod tests {
             search_secs: 2.0,
             ..Params::default()
         }
+    }
+
+    #[test]
+    fn decimation_matches_its_definition() {
+        // One instance throughout: a longer slice must leave nothing behind.
+        let mut decimator = Decimator::default();
+        for len in [101usize, 100, 17, 16, 7, 2, 1, 0, 33] {
+            let signal = noise(len, 5);
+            let got = decimator.run(&signal);
+            assert_eq!(got.len(), len.div_ceil(2));
+            for (index, value) in got.iter().enumerate() {
+                let want: f64 = DECIMATE_KERNEL
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(tap, weight)| {
+                        let at = (2 * index + tap).checked_sub(DECIMATE_RADIUS)?;
+                        Some(weight * signal.get(at)?)
+                    })
+                    .sum();
+                assert!((value - want).abs() < 1e-12, "len {len} index {index}");
+            }
+        }
+    }
+
+    #[test]
+    fn wall_slices_are_zero_padded_outside_the_capture() {
+        let audio = CapturedAudio {
+            manifest: manifest("a", 0),
+            pcm: vec![1.0, 2.0, 3.0],
+        };
+        assert_eq!(&*audio.wall_slice(10, 10, 2), &[1.0, 2.0]);
+        assert_eq!(&*audio.wall_slice(10, 9, 5), &[0.0, 1.0, 2.0, 3.0, 0.0]);
+        assert_eq!(&*audio.wall_slice(10, 0, 2), &[0.0, 0.0]);
+        assert_eq!(&*audio.wall_slice(10, 20, 2), &[0.0, 0.0]);
     }
 
     #[test]

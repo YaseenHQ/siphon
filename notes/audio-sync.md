@@ -10,7 +10,7 @@ aligns them, how does that offset drift, and when does a shared feed
 split into each streamer's own feed? It is a research/probe crate, not
 part of the daemon: it shells out to `curl` (GQL, playlist and segment
 fetches) and `ffmpeg` (decode/remux) and keeps all mathematics in
-crates-local DSP (`dsp.rs`, std-only FFT).
+crates-local DSP (`dsp.rs`, on `realfft`/`rustfft`).
 
 ## Why continuous, not one static shift
 
@@ -225,7 +225,8 @@ RESULTS:
   SIMD note: the project baseline is now x86-64-v3 in every build
   path (Nix defaults + repo `.cargo/config.toml`), worth ~28% on the
   FFT (14.4 ms vs ~20 ms per 262144-point transform, FMA contraction
-  in the butterflies). Packed-SIMD attempts measured: a split-re/im
+  in the butterflies). The hand-written FFT described here has since been
+  replaced (next bullet). Packed-SIMD attempts measured: a split-re/im
   (SoA) rewrite (strided twiddles, sequential stage tables, zip
   loops) never got LLVM to pack the butterfly loop (scalar, slower),
   and a hand-written AVX2+FMA kernel (deinterleaving loads/stores
@@ -236,6 +237,25 @@ RESULTS:
   36 ms for the in-place DIT kernel (~1.7×), packed ops in the inner
   loops under x86-64-v3, and it is now the `fft` implementation
   (naive-DFT oracle test guards the index mapping).
+- Speed, second pass (same math, results equal to ~1e-13): on four
+  synthetic 900 s feeds (6 pairs, 4 cores) `analyze` went from 42.4 s to
+  2.0 s wall, 4.9 s on one core. What did it:
+  - **Real FFTs** (`realfft` over `rustfft`'s AVX kernels) replace the
+    std-only complex Stockham FFT: half the work, faster butterflies.
+  - **Local sub-sample refinement.** The tracking band stops at 95% of
+    Nyquist, so the continuous correlation near a peak is a Kaiser-tapered
+    sinc sum over ±160 integer lags. A constant table maps those to 18
+    Chebyshev coefficients and the golden-section search runs on the
+    polynomial: ~2 µs instead of 12 passes over the spectrum. A band
+    without that guard falls back to the exact spectrum sum.
+  - Acquisition shares one pair of spectra between PHAT and SCOT and
+    skips SCOT when the plain correlation already fails.
+  - Pairs, file loads, acquisition retries and the warp render run on
+    every core. Tracking one pair stays sequential: each window is cut
+    where the previous one predicted.
+  The rest is mostly FFT time. `f32` transforms would be faster but are
+  not free: PHAT weighs near-empty bins equally, so their rounding noise
+  would enter the result.
 - Bug found by the all-pairs run: `correlation_from_spectrum` had
   the lag range backwards for unequal-length signals
   (`[-(b_len-1), a_len-1]` instead of `[-(a_len-1), b_len-1]`), so
