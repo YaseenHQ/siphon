@@ -10,8 +10,9 @@ points/streaks) are specified in `notes/ui-settings-login-points.md`.
 
 The colors and shapes follow the dark theme of Cloudflare's Kumo design system
 (`@cloudflare/kumo`, MIT): only its values are copied, there is no dependency.
-The target is a dense desktop tool: rounded cards with hairline borders, one
-blue for the main action, color where it carries meaning, and functional first. No em dashes in UI copy;
+The target is a dense desktop tool: content sits on the
+page and hairlines separate it, with no cards; one blue for the main action,
+color where it carries meaning, and functional first. No em dashes in UI copy;
 plain tool labels, no explanatory narration.
 
 ## System approach
@@ -30,9 +31,10 @@ plain tool labels, no explanatory narration.
 - Semantic hues stay distinct: brand blue for the main action (Watch, Sync,
   settings switches), live red, recording violet, error amber, synced green,
   channel hues for avatars and swatches. Channel display names stay neutral.
-- Cards have a 10px radius, controls 8px, badges are pills. Settings switches
-  are 37×21 with a blue checked track. The channel rows use 30×17 switches with
-  a grey checked track, because most of them are always on; Record is violet.
+- No panel has a border or fill of its own. Controls have an 8px radius, small
+  ones 6px, badges are pills. Switches are Kumo's: a 36×18 track (32×16 in
+  rows), 5px corners, a one pixel ring, and a thumb that fills half the track;
+  blue when on, grey when off. The rail uses underline tabs.
 - Chrome is drawn client-side (`Decorations::None`): the top bar is the drag
   handle with eight resize grips, custom minimize/maximize/close buttons, and
   the close button replicates the Windows tray-hide veto rather than calling
@@ -51,7 +53,7 @@ plain tool labels, no explanatory narration.
   `wdth` 85. Primary Emoji faces are prepended to the fallback stack at runtime
   (see `emoji_family`).
 - **Chillax** variable (`BrandFont`, ITF Free Font License 2.0) for the brand
-  wordmark and the Watch chips. Tabs and channel names use Archivo.
+  wordmark only. Tabs and channel names use Archivo.
   `crates/ui/build.rs` downloads it into `OUT_DIR`; `SIPHON_CHILLAX_TTF`
   overrides; it is never committed.
 
@@ -71,7 +73,7 @@ plain tool labels, no explanatory narration.
 ## Manage
 
 - Two bounded columns inside a 1440px max-width wrap: channels panel grows,
-  right rail is fixed 352px; both scroll internally, never the page. At
+  right rail is fixed 360px behind one hairline; both scroll internally, never the page. At
   ≤1020px channel rows wrap (name block first, switches/actions second line).
 - Channels panel: one toolbar line (`N live · M total`, filter input —
   login/display-name match only, Escape clears; add-login field capped at 25
@@ -82,7 +84,7 @@ plain tool labels, no explanatory narration.
   - name, `@login` only when it differs from the name by more than case, then
     the badges that apply: `Live`, `Recording` (a pipeline is writing now),
     `Error`;
-  - live rows are tinted and add the stream title and game · viewers · streak ·
+  - live rows add the stream title and game · viewers · streak ·
     `Collab X` · uptime. The points balance is not shown here: the daemon keeps
     one value, from whichever channel it read last;
   - offline rows are two lines, the second being last title · game; error text
@@ -125,12 +127,14 @@ plain tool labels, no explanatory narration.
   never an overlay), bottom functional strip, and a 36px fullscreen button at
   the wall's top right. The wall is flex rows (no CSS grid): 1 stream 1×1,
   2 streams 2×1, 3–4 2×2, 5–6 2×3, 7–9 3×3; exact 16:9 tiles sized from the
-  wall-wrap border observation, max 9 streams, centered and top-aligned.
-- Each tile is a placeholder video surface (channel-hue radial/linear gradient
-  with initials — the honest stand-in until the decoder exists), 1px
-  channel-hue underline, or a 14px group-color segment plus channel hue when
-  the stream belongs to a sync group. Clicking a tile promotes it to anchor.
-  The first live channel is the fallback anchor.
+  wall-wrap border observation, max 9 streams, centered.
+- A tile that is not playing is a dark channel-hue surface with a play mark and
+  the name. A tile in a sync group has a 14px group-color segment and a
+  channel-hue line under it. Clicking a tile promotes it to anchor. The first
+  live channel is the fallback anchor.
+- Player bar under the wall: name and `title · game · viewers` of the stream
+  that is playing (else the first tile), then the status and transport while
+  something plays, or one `Watch` button while nothing does.
 - Local wall state (`Wall` in `app.rs`): anchor + selected live channels, sync
   groups (multiple independent groups, each with a color, members, synced and
   syncing flags, shift table; `Sync as group` / `Update group` / `Sync` /
@@ -138,17 +142,17 @@ plain tool labels, no explanatory narration.
   then `Group synced. X shifted by N seconds.`), selection for grouping,
   per-stream mute override (non-anchor streams mute by default), last action
   status, active chat pill.
-- Functional strip rows: Row A sync groups/empty hint; Row B status text, wall
-  chips (swatch, neutral name, selection check, group dot, speaker mute toggle,
-  remove ×), `Sync as group`/`Update group`, Clear, progress bar while
-  listening; then the horizontal candidate strip of live off-wall channels
-  (`Add` video card + `+ Add`), disabled at 9 with `Wall full. 9 streams max.`.
+- Functional strip: labelled rows on one grid, each shown only when it applies.
+  `On the wall` has one mixer line per stream (name, mute, volume, pan, `×`;
+  with two or more streams also a tick box for grouping and `Solo`). `Sync`
+  appears from the second stream: groups, status, `Sync as group`/`Update
+  group`, `Clear`. `Add to wall` lists live off-wall channels as avatar, name,
+  viewers and `+`, disabled at 9 with `Wall full (9)`.
   The guest-login form from the prototype is omitted: the daemon has no
   watch-without-following API.
-- Chat dock: header + numbered wall-channel pill switcher (active follows the
-  anchor unless chosen), points bar with the honest "Points are not tracked
-  yet." state, messages area with "Chat is not connected yet.", disabled
-  composer. No mock messages/points ship.
+- Chat dock: header, a numbered pill switcher from the second stream (active
+  follows the anchor unless chosen), a points bar once points are known, the
+  messages, and the composer.
 - Fullscreen uses `window.set_fullscreen(Some(FullscreenMode::Borderless))`
   and observes `window.fullscreen()` to drive the `immersive` class:
   top bar/chat/strip hide; the strip is translated below the bottom edge and

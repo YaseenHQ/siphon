@@ -55,7 +55,6 @@ pub const SHEET: &str = css!(
     --ink: oklch(0.97 0 0);
     --ink-2: oklch(0.87 0 0);
     --ink-3: oklch(0.708 0 0);
-    --ink-4: oklch(0.556 0 0);
     --paper: oklch(0.1 0 0);
     --panel: oklch(0.17 0 0);
     --raised: oklch(0.269 0 0);
@@ -78,7 +77,7 @@ pub const SHEET: &str = css!(
     --member-4: oklch(0.725 0.175 349.8);
     --member-5: oklch(0.709 0.159 293.5);
     font-family: UIFont, Archivo, sans-serif;
-    font-variation-settings: "wght" 400, "wdth" 92;
+    font-variation-settings: "wght" 400, "wdth" 100;
     background-color: var(--paper);
     color: var(--ink);
 }
@@ -167,7 +166,7 @@ pub const SHEET: &str = css!(
 }
 .topbar-status__strong {
     color: var(--ink);
-    font-variation-settings: "wght" 700, "wdth" 92;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 700;
 }
 .status-dot {
@@ -194,11 +193,11 @@ pub const SHEET: &str = css!(
     flex: none;
     display: flex;
     align-items: center;
-    gap: 2px;
-    padding: 3px;
+    gap: 0;
+    padding: 0;
     background-color: var(--recessed);
     border: 1px solid var(--line-2);
-    border-radius: 8px;
+    border-radius: 7px;
 }
 .seg-btn {
     border: 1px solid transparent;
@@ -207,10 +206,9 @@ pub const SHEET: &str = css!(
     padding: 5px 20px;
     border-radius: 6px;
     font-family: UIFont, Archivo, sans-serif;
-    font-variation-settings: "wght" 550, "wdth" 96;
+    font-variation-settings: "wght" 500, "wdth" 100;
     font-weight: 600;
-    font-size: 13.5px;
-    letter-spacing: 0.01em;
+    font-size: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -220,7 +218,7 @@ pub const SHEET: &str = css!(
     color: var(--ink);
 }
 .seg-btn.on {
-    background-color: var(--raised);
+    background-color: var(--panel);
     border-color: var(--line);
     color: var(--ink);
 }
@@ -378,11 +376,11 @@ pub const SHEET: &str = css!(
     padding: 7px 13px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background-color: var(--dark-3);
+    background-color: var(--panel);
     color: var(--ink);
     font-family: UIFont, Archivo, sans-serif;
     font-size: 13px;
-    font-variation-settings: "wght" 600, "wdth" 92;
+    font-variation-settings: "wght" 500, "wdth" 100;
     font-weight: 600;
     line-height: 1;
     white-space: nowrap;
@@ -392,11 +390,14 @@ pub const SHEET: &str = css!(
 }
 .btn-dark {
     background-color: var(--blue);
+    background-image: linear-gradient(to bottom, oklch(0.62 0.2 260), oklch(0.546 0.23 260));
+    box-shadow: inset 0 1px 0 0 oklch(1 0 0 / 0.22);
     color: var(--on-color);
-    border-color: var(--blue);
+    border-color: oklch(0.468 0.209 260);
 }
 .btn-dark:hover {
-    background-color: oklch(0.488 0.243 264.4);
+    background-color: var(--blue);
+    background-image: linear-gradient(to bottom, oklch(0.66 0.18 260), oklch(0.57 0.22 260));
 }
 .btn-ghost-dark {
     display: inline-flex;
@@ -410,36 +411,13 @@ pub const SHEET: &str = css!(
     color: var(--ink);
     font-family: UIFont, Archivo, sans-serif;
     font-size: 12.5px;
-    font-variation-settings: "wght" 600, "wdth" 92;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 600;
     line-height: 1;
     white-space: nowrap;
 }
 .btn-ghost-dark:hover {
     background-color: var(--raised);
-}
-.btn-sync {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 32px;
-    white-space: nowrap;
-    border: 0;
-    background-color: var(--blue);
-    color: var(--on-color);
-    border-radius: 8px;
-    padding: 7px 16px;
-    font-family: UIFont, Archivo, sans-serif;
-    font-size: 13px;
-    font-variation-settings: "wght" 800, "wdth" 92;
-    font-weight: 800;
-}
-.btn-sync:hover {
-    background-color: oklch(0.488 0.243 264.4);
-}
-.btn-sync.disabled {
-    opacity: 0.45;
 }
 .btn.disabled {
     opacity: 0.5;
@@ -450,8 +428,11 @@ pub const SHEET: &str = css!(
     color: var(--on-color);
 }
 .btn:focus-visible,
+.btn-quiet:focus-visible,
+.wall-tool:focus-visible,
+.wall-chip:focus-visible,
+.cand:focus-visible,
 .btn-ghost-dark:focus-visible,
-.btn-sync:focus-visible,
 .seg-btn:focus-visible,
 .right-tab-btn:focus-visible,
 .watch-row-btn:focus-visible,
@@ -474,7 +455,11 @@ pub const SHEET: &str = css!(
     width: 10px;
     height: 10px;
 }
-.wall-mute .icon {
+.tile-idle__play .icon {
+    width: 16px;
+    height: 16px;
+}
+.wall-tool .icon {
     width: 14px;
     height: 14px;
 }
@@ -487,36 +472,38 @@ pub const SHEET: &str = css!(
     height: 16px;
 }
 
-/* A rounded pill switch, matching the prototype's row and settings toggles. */
+/* Kumo's switch, value for value: a soft-cornered track with a one pixel ring
+   and a thumb that fills half of it. Small (32x16) in rows, base (36x18) in
+   panels. Kumo uses a squircle where it can and this 5px radius elsewhere. */
 .app .zui-switch,
 .app .zui-switch.zui-switch--sm {
-    width: 37px;
-    height: 21px;
+    width: 36px;
+    height: 18px;
     border: 0;
-    border-radius: 999px;
-    background-color: var(--line);
-    box-shadow: none;
+    border-radius: 5px;
+    background-color: oklch(0.371 0 0);
+    box-shadow: 0 0 0 1px oklch(0.439 0 0);
     padding: 0;
     align-items: center;
     flex: none;
 }
-.app .zui-switch.zui-switch--sm {
-    width: 37px;
-    height: 21px;
-}
 .app .zui-switch:checked,
 .app .zui-switch.zui-switch--sm:checked {
-    background-color: var(--blue);
+    background-color: oklch(0.546 0.245 262.9);
+    box-shadow: 0 0 0 1px oklch(0.623 0.214 259.8);
+}
+.app .zui-switch:focus-visible,
+.app .zui-switch.zui-switch--sm:focus-visible {
+    box-shadow: 0 0 0 2px oklch(0.97 0 0);
 }
 .app .zui-switch > .zui-switch__thumb,
 .app .zui-switch.zui-switch--sm > .zui-switch__thumb {
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    margin-left: 3px;
-    margin-right: 0;
-    background-color: var(--ink);
-    box-shadow: 0 1px 2px oklch(0 0 0 / 0.25);
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    margin: 0;
+    background-color: oklch(0.205 0 0);
+    box-shadow: 0 0 1px 0.5px oklch(1 0 0 / 0.1), 0 1px 2px oklch(0 0 0 / 0.3);
     transform: translateX(0);
     transition-property: transform;
     transition-duration: var(--zui-motion-duration-normal);
@@ -524,30 +511,19 @@ pub const SHEET: &str = css!(
 }
 .app .zui-switch:checked > .zui-switch__thumb,
 .app .zui-switch.zui-switch--sm:checked > .zui-switch__thumb {
-    background-color: var(--on-color);
-    transform: translateX(15px);
+    background-color: oklch(0.809 0.105 251.8);
+    transform: translateX(18px);
 }
-/* A list of switches is mostly "on", so the rows' tracks stay grey and small:
-   colour is left for what is happening now. Record is violet everywhere. */
 .app .ch-toggles .zui-switch.zui-switch--sm {
-    width: 30px;
-    height: 17px;
-}
-.app .ch-toggles .zui-switch.zui-switch--sm:checked {
-    background-color: var(--ink-4);
-}
-.app .toggle-record .zui-switch.zui-switch--sm:checked {
-    background-color: var(--violet);
+    width: 32px;
+    height: 16px;
 }
 .app .ch-toggles .zui-switch.zui-switch--sm > .zui-switch__thumb {
-    width: 13px;
-    height: 13px;
-    margin-left: 2px;
-    background-color: var(--ink-3);
+    width: 16px;
+    height: 16px;
 }
 .app .ch-toggles .zui-switch.zui-switch--sm:checked > .zui-switch__thumb {
-    background-color: var(--on-color);
-    transform: translateX(13px);
+    transform: translateX(16px);
 }
 
 /* Custom scroll hosts: engine thumb transparent, ListThumb draws the visible one. */
@@ -562,7 +538,7 @@ pub const SHEET: &str = css!(
     --zgui-scrollbar-thumb: transparent;
 }
 .channels {
-    background-color: var(--panel);
+    background-color: transparent;
 }
 .list-thumb {
     position: absolute;
@@ -624,7 +600,7 @@ pub const SHEET: &str = css!(
     max-width: 1440px;
     width: 100%;
     margin: 0 auto;
-    padding: 10px 14px 14px;
+    padding: 0 0 0 10px;
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
@@ -632,7 +608,7 @@ pub const SHEET: &str = css!(
 }
 .manage-grid {
     display: flex;
-    gap: 10px;
+    gap: 0;
     align-items: stretch;
     flex: 1 1 auto;
     min-height: 0;
@@ -643,6 +619,9 @@ pub const SHEET: &str = css!(
     border-radius: 10px;
 }
 .channels-panel {
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
     flex: 1 1 auto;
     min-width: 0;
     min-height: 0;
@@ -651,37 +630,35 @@ pub const SHEET: &str = css!(
     overflow: hidden;
 }
 .desk-right {
-    flex: 0 0 352px;
-    width: 352px;
+    flex: 0 0 360px;
+    width: 360px;
     min-width: 0;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 0;
+    border-left: 1px solid var(--line-2);
     overflow: hidden;
 }
 .right-tabs {
     flex: none;
     display: flex;
-    gap: 2px;
-    padding: 3px;
-    background-color: var(--recessed);
-    border: 1px solid var(--line-2);
-    border-radius: 8px;
+    gap: 20px;
+    height: 57px;
+    padding: 0 16px;
+    align-items: stretch;
+    border-bottom: 1px solid var(--line-2);
 }
 .right-tab-btn {
-    flex: 1 1 0;
-    min-width: 0;
-    border: 1px solid transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
     background-color: transparent;
     color: var(--ink-3);
-    padding: 6px 4px;
-    border-radius: 6px;
+    padding: 2px 2px 0;
     font-family: UIFont, Archivo, sans-serif;
-    font-variation-settings: "wght" 550, "wdth" 96;
-    font-weight: 600;
-    font-size: 13px;
-    letter-spacing: 0.01em;
+    font-variation-settings: "wght" 500, "wdth" 100;
+    font-weight: 500;
+    font-size: 14px;
     white-space: nowrap;
     display: flex;
     align-items: center;
@@ -691,8 +668,7 @@ pub const SHEET: &str = css!(
     color: var(--ink);
 }
 .right-tab-btn.on {
-    background-color: var(--raised);
-    border-color: var(--line);
+    border-bottom-color: oklch(0.577 0.232 260);
     color: var(--ink);
 }
 .right-tab-panel {
@@ -701,9 +677,7 @@ pub const SHEET: &str = css!(
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    background-color: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 10px;
+    background-color: transparent;
 }
 .panel-head {
     flex: none;
@@ -715,7 +689,7 @@ pub const SHEET: &str = css!(
 }
 .panel-title {
     font-size: 14.5px;
-    font-variation-settings: "wght" 700, "wdth" 92;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 700;
     color: var(--ink);
 }
@@ -728,7 +702,8 @@ pub const SHEET: &str = css!(
     flex: none;
     display: flex;
     gap: 8px;
-    padding: 10px 14px;
+    padding: 10px 24px 10px 14px;
+    min-height: 57px;
     border-bottom: 1px solid var(--line-2);
     flex-wrap: wrap;
     align-items: center;
@@ -745,6 +720,9 @@ pub const SHEET: &str = css!(
 .toolbar .head-note {
     display: block;
     min-width: 96px;
+}
+.toolbar .panel-title {
+    font-size: 18px;
 }
 .toolbar__title {
     display: flex;
@@ -780,34 +758,27 @@ pub const SHEET: &str = css!(
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 5px 14px;
+    padding: 7px 14px;
     border-bottom: 1px solid var(--line-2);
     border-radius: 0;
-    min-height: 50px;
+    min-height: 54px;
     background-color: transparent;
     transition-property: background-color;
     transition-duration: 150ms;
 }
 .channel-row:hover {
-    background-color: var(--raised);
-}
-.channel-row.is-live {
-    background-color: oklch(0.21 0 0);
-}
-.channel-row.is-live:hover {
-    background-color: var(--raised);
+    background-color: oklch(0.17 0 0);
 }
 .channel-head {
     flex: none;
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 7px 29px 7px 14px;
-    background-color: oklch(0.12 0 0);
+    padding: 9px 29px 9px 14px;
     border-bottom: 1px solid var(--line-2);
     color: var(--ink-3);
-    font-size: 12px;
-    font-variation-settings: "wght" 500, "wdth" 92;
+    font-size: 12.5px;
+    font-variation-settings: "wght" 500, "wdth" 100;
     white-space: nowrap;
 }
 .channel-head__name {
@@ -816,7 +787,7 @@ pub const SHEET: &str = css!(
 }
 .channel-head__cell {
     display: block;
-    width: 62px;
+    width: 66px;
     text-align: center;
 }
 .channel-head__state {
@@ -860,7 +831,7 @@ pub const SHEET: &str = css!(
     justify-content: center;
     color: var(--ink);
     font-size: 12px;
-    font-variation-settings: "wght" 700, "wdth" 92;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 700;
     letter-spacing: 0.02em;
     overflow: hidden;
@@ -907,7 +878,7 @@ pub const SHEET: &str = css!(
 }
 .ch-name {
     font-family: UIFont, Archivo, sans-serif;
-    font-variation-settings: "wght" 600, "wdth" 96;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 600;
     font-size: 14px;
     color: var(--ink);
@@ -945,12 +916,12 @@ pub const SHEET: &str = css!(
 .badge {
     display: block;
     flex: none;
-    padding: 1px 7px;
+    padding: 2px 8px;
     border-radius: 999px;
-    font-size: 11px;
-    font-variation-settings: "wght" 550, "wdth" 92;
+    font-size: 12px;
+    font-variation-settings: "wght" 500, "wdth" 100;
     font-weight: 500;
-    line-height: 1.4;
+    line-height: 1.2;
     color: var(--on-color);
 }
 .badge-live {
@@ -960,7 +931,7 @@ pub const SHEET: &str = css!(
     background-color: var(--violet);
 }
 .badge-error {
-    background-color: oklch(0.353 0.079 65 / 0.6);
+    background-color: oklch(0.353 0.079 65 / 0.45);
     color: var(--warn-fg);
 }
 .ch-title {
@@ -978,7 +949,7 @@ pub const SHEET: &str = css!(
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-variation-settings: "wght" 400, "wdth" 85;
+    font-variation-settings: "wght" 400, "wdth" 98;
 }
 /* An error is read in full, so it wraps instead of being cut. */
 .ch-meta.err-meta {
@@ -996,7 +967,7 @@ pub const SHEET: &str = css!(
     flex-direction: column;
     align-items: center;
     gap: 3px;
-    width: 62px;
+    width: 66px;
 }
 .toggle-caption {
     font-size: 11px;
@@ -1005,25 +976,24 @@ pub const SHEET: &str = css!(
 }
 .watch-row-btn {
     flex: none;
-    border: 1px solid var(--blue);
-    background-color: var(--blue);
-    color: var(--on-color);
-    border-radius: 8px;
+    border: 1px solid var(--line);
+    background-color: var(--panel);
+    color: var(--ink);
+    border-radius: 6px;
     padding: 7px 12px;
     font-family: UIFont, Archivo, sans-serif;
     font-size: 12.5px;
-    font-variation-settings: "wght" 600, "wdth" 92;
+    font-variation-settings: "wght" 500, "wdth" 100;
     font-weight: 600;
-    min-width: 86px;
-    height: 32px;
+    width: 86px;
+    height: 28px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 5px;
 }
 .watch-row-btn:hover {
-    background-color: oklch(0.488 0.243 264.4);
-    border-color: oklch(0.488 0.243 264.4);
+    background-color: var(--raised);
 }
 .row-status-word {
     flex: none;
@@ -1075,12 +1045,11 @@ pub const SHEET: &str = css!(
     display: flex;
     align-items: baseline;
     gap: 10px;
-    padding: 9px 12px 7px;
-    border-bottom: 1px solid var(--line-2);
-    font-size: 12.5px;
-    font-variation-settings: "wght" 600, "wdth" 92;
+    padding: 16px 16px 6px;
+    font-size: 14px;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 600;
-    color: var(--ink-2);
+    color: var(--ink);
 }
 .merged-subhead .head-note {
     font-size: 12px;
@@ -1091,7 +1060,7 @@ pub const SHEET: &str = css!(
 .rec-row {
     display: flex;
     gap: 9px;
-    padding: 7px 12px;
+    padding: 11px 16px;
     border-bottom: 1px solid var(--line-2);
     border-radius: 0;
     align-items: flex-start;
@@ -1113,7 +1082,7 @@ pub const SHEET: &str = css!(
     flex-direction: column;
 }
 .rec-title {
-    font-variation-settings: "wght" 600, "wdth" 92;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 600;
     font-size: 13px;
     white-space: nowrap;
@@ -1131,7 +1100,7 @@ pub const SHEET: &str = css!(
 }
 .rec-status {
     font-size: 12px;
-    font-variation-settings: "wght" 700, "wdth" 92;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 700;
     flex: none;
     padding-top: 2px;
@@ -1162,10 +1131,10 @@ pub const SHEET: &str = css!(
     text-overflow: ellipsis;
 }
 .rec-bar {
-    height: 5px;
+    height: 3px;
     border-radius: 999px;
     background-color: var(--raised);
-    margin-top: 5px;
+    margin-top: 7px;
     overflow: hidden;
     position: relative;
     width: 100%;
@@ -1184,12 +1153,12 @@ pub const SHEET: &str = css!(
 .orient-tag {
     display: inline-block;
     font-size: 10px;
-    font-variation-settings: "wght" 700, "wdth" 92;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 700;
     color: var(--ink-3);
-    border: 1px solid var(--line);
+    background-color: var(--raised);
     border-radius: 4px;
-    padding: 1px 5px;
+    padding: 2px 6px;
     margin-left: 6px;
 }
 .rec-stop-btn {
@@ -1200,7 +1169,7 @@ pub const SHEET: &str = css!(
     border-radius: 4px;
     padding: 3px 9px;
     font-size: 11.5px;
-    font-variation-settings: "wght" 700, "wdth" 92;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 700;
     margin-top: 2px;
     height: 24px;
@@ -1215,10 +1184,10 @@ pub const SHEET: &str = css!(
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    padding: 8px 12px;
+    padding: 12px 16px;
     border-top: 1px solid var(--line-2);
     align-items: center;
-    background-color: var(--panel);
+    background-color: transparent;
 }
 .app .adhoc-input {
     flex: 1 1 150px;
@@ -1235,7 +1204,7 @@ pub const SHEET: &str = css!(
     align-items: center;
     gap: 7px;
     font-size: 12.5px;
-    font-variation-settings: "wght" 600, "wdth" 92;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 600;
     color: var(--ink);
     flex: none;
@@ -1244,7 +1213,7 @@ pub const SHEET: &str = css!(
 .notif-row {
     display: flex;
     gap: 9px;
-    padding: 7px 12px;
+    padding: 11px 16px;
     border-bottom: 1px solid var(--line-2);
     border-radius: 0;
     align-items: flex-start;
@@ -1278,7 +1247,7 @@ pub const SHEET: &str = css!(
 }
 .notif-summary {
     font-size: 13px;
-    font-variation-settings: "wght" 700, "wdth" 92;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 700;
     color: var(--ink);
 }
@@ -1300,7 +1269,7 @@ pub const SHEET: &str = css!(
     text-align: center;
 }
 .utility-body {
-    padding: 9px 12px 11px;
+    padding: 4px 16px 14px;
     display: flex;
     flex-direction: column;
 }
@@ -1324,7 +1293,7 @@ pub const SHEET: &str = css!(
     border-radius: 999px;
     padding: 4px 6px 4px 11px;
     font-size: 12.5px;
-    font-variation-settings: "wght" 600, "wdth" 92;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 600;
     color: var(--ink);
 }
@@ -1381,7 +1350,7 @@ pub const SHEET: &str = css!(
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 5px 0;
+    padding: 8px 0;
     border-bottom: 1px solid var(--line-2);
     font-size: 13px;
 }
@@ -1401,7 +1370,7 @@ pub const SHEET: &str = css!(
     color: var(--ink);
 }
 .s-sub {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--ink-3);
     font-weight: 400;
 }
@@ -1419,11 +1388,11 @@ pub const SHEET: &str = css!(
     height: 30px;
 }
 .settings-subhead {
-    padding: 10px 0 2px;
-    font-size: 12.5px;
-    font-variation-settings: "wght" 600, "wdth" 92;
+    padding: 18px 0 4px;
+    font-size: 14px;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 600;
-    color: var(--ink-2);
+    color: var(--ink);
 }
 .remote-daemon {
     border-top: 1px solid var(--line-2);
@@ -1434,10 +1403,10 @@ pub const SHEET: &str = css!(
     gap: 7px;
 }
 .remote-daemon__title {
-    font-size: 12.5px;
-    font-variation-settings: "wght" 600, "wdth" 92;
+    font-size: 14px;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 600;
-    color: var(--ink-2);
+    color: var(--ink);
 }
 .remote-fields {
     display: flex;
@@ -1483,7 +1452,7 @@ pub const SHEET: &str = css!(
     align-items: center;
     justify-content: center;
     font-size: 14px;
-    font-variation-settings: "wght" 800, "wdth" 92;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 800;
     line-height: 1;
 }
@@ -1498,7 +1467,7 @@ pub const SHEET: &str = css!(
 }
 .account-row__name {
     font-size: 13px;
-    font-variation-settings: "wght" 600, "wdth" 92;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 600;
     color: var(--ink);
     white-space: nowrap;
@@ -1506,7 +1475,7 @@ pub const SHEET: &str = css!(
     text-overflow: ellipsis;
 }
 .account-row__sub {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--ink-3);
     white-space: nowrap;
     overflow: hidden;
@@ -1543,7 +1512,7 @@ pub const SHEET: &str = css!(
     min-height: 0;
     display: flex;
     justify-content: center;
-    align-items: flex-start;
+    align-items: center;
     padding: 8px 8px 3px;
     overflow: hidden;
 }
@@ -1603,21 +1572,24 @@ pub const SHEET: &str = css!(
 }
 
 .watch-controls {
-    gap: 8px;
+    flex: none;
+    display: flex;
+    gap: 12px;
     align-items: center;
-    padding: 6px 8px;
+    min-height: 60px;
+    padding: 8px 16px;
 }
 
 .watch-status {
+    display: block;
+    flex: 0 1 auto;
+    min-width: 0;
     color: var(--ink-3);
     font-size: 12px;
-}
-.pic-initials {
-    font-size: 40px;
-    font-variation-settings: "wght" 800, "wdth" 92;
-    font-weight: 800;
-    color: var(--ink);
-    opacity: 0.8;
+    max-width: 420px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .tile-underline {
     flex: none;
@@ -1738,35 +1710,179 @@ pub const SHEET: &str = css!(
     pointer-events: none;
 }
 
+.now-playing {
+    flex: 1 1 0;
+    min-width: 150px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.now-playing__name {
+    display: block;
+    font-size: 15px;
+    font-variation-settings: "wght" 600, "wdth" 100;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.now-playing__meta {
+    display: block;
+    font-size: 12.5px;
+    color: var(--ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.transport {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.btn-quiet {
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background-color: transparent;
+    color: var(--ink-3);
+    font-size: 13px;
+    font-variation-settings: "wght" 500, "wdth" 100;
+    font-weight: 500;
+    white-space: nowrap;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.btn-quiet:hover,
+.btn-quiet.on {
+    background-color: var(--raised);
+    color: var(--ink);
+}
+.btn-tray {
+    height: 28px;
+    min-height: 28px;
+    padding: 0 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    flex: none;
+}
+.btn-tray.disabled {
+    opacity: 0.5;
+}
+.tile-idle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+.tile-idle__play {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: oklch(1 0 0 / 0.1);
+    color: var(--ink);
+}
+.wall-body:hover .tile-idle__play {
+    background-color: oklch(1 0 0 / 0.2);
+}
+.tile-idle__name {
+    font-size: 13px;
+    color: var(--ink-2);
+}
+.wall-check {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    line-height: 1;
+    color: var(--on-color);
+}
+.wall-check.on {
+    background-color: var(--blue);
+    border-color: var(--blue);
+}
+.wall-tool {
+    min-width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background-color: transparent;
+    color: var(--ink-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    font-size: 12px;
+}
+.wall-tool:hover {
+    background-color: var(--raised);
+    color: var(--ink);
+}
+.wall-tool.is-muted {
+    color: oklch(0.556 0 0);
+}
+.wall-solo {
+    padding: 0 7px;
+    margin-left: 4px;
+}
+.wall-chip-remove {
+    font-size: 15px;
+    color: var(--ink-3);
+}
+.cand:hover {
+    background-color: var(--raised);
+}
+.cand.disabled {
+    opacity: 0.45;
+}
+.cand-plus {
+    font-size: 16px;
+    color: var(--ink-3);
+}
+.cand:hover .cand-plus {
+    color: var(--ink);
+}
+
 .functional-strip {
     flex: none;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 7px 10px 8px;
-    border-top: 1px solid var(--line);
-    background-color: var(--panel);
+    gap: 8px;
+    padding: 10px 16px 12px;
+    border-top: 1px solid var(--line-2);
+    background-color: var(--paper);
 }
 .strip-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
     min-width: 0;
-    flex-wrap: wrap;
 }
 .strip-label {
     flex: none;
-    width: 96px;
+    width: 76px;
     display: flex;
     align-items: center;
+    align-self: flex-start;
+    height: 32px;
 }
 .strip-label__text {
-    font-size: 10px;
-    font-variation-settings: "wght" 800, "wdth" 92;
-    font-weight: 800;
-    letter-spacing: 0.09em;
+    font-size: 12.5px;
+    font-variation-settings: "wght" 500, "wdth" 100;
+    font-weight: 500;
     color: var(--ink-3);
-    text-transform: uppercase;
     white-space: nowrap;
 }
 .groups-row {
@@ -1775,10 +1891,6 @@ pub const SHEET: &str = css!(
     gap: 6px;
     align-items: center;
     min-width: 0;
-}
-.groups-empty {
-    font-size: 12px;
-    color: var(--ink-3);
 }
 .group-chip-unit {
     display: inline-flex;
@@ -1820,7 +1932,7 @@ pub const SHEET: &str = css!(
 }
 .group-name {
     font-size: 12px;
-    font-variation-settings: "wght" 700, "wdth" 92;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 700;
 }
 .group-sep {
@@ -1829,7 +1941,7 @@ pub const SHEET: &str = css!(
 }
 .group-status {
     font-size: 10.5px;
-    font-variation-settings: "wght" 700, "wdth" 92;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 700;
     color: var(--ink-3);
     white-space: nowrap;
@@ -1845,7 +1957,7 @@ pub const SHEET: &str = css!(
     border-radius: 6px;
     padding: 4px 10px;
     font-size: 11.5px;
-    font-variation-settings: "wght" 700, "wdth" 92;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 700;
     flex: none;
     height: 28px;
@@ -1877,8 +1989,7 @@ pub const SHEET: &str = css!(
     color: oklch(0.838 0.090 29.2);
 }
 .rowb-status {
-    flex: none;
-    width: 285px;
+    flex: 1 1 0;
     min-width: 0;
     display: flex;
     align-items: center;
@@ -1893,83 +2004,69 @@ pub const SHEET: &str = css!(
     text-overflow: ellipsis;
 }
 .wall-chips {
+    flex: 1 1 auto;
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 4px 20px;
     align-items: center;
     min-width: 0;
+    max-height: 104px;
+    overflow-y: auto;
 }
 .wall-chip-unit {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-}
-.wall-chip-top {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 3px;
-}
-.wall-mix {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 0 3px;
+    gap: 6px;
+    height: 32px;
+    flex: none;
 }
 .wall-mix-label {
-    font-family: UIFont, Archivo, sans-serif;
-    font-size: 9px;
-    font-weight: 700;
+    font-size: 12px;
     color: var(--ink-3);
-    width: 8px;
     flex: none;
-    text-align: center;
+    margin-left: 8px;
 }
 .wall-fader {
-    width: 68px;
+    width: 72px;
     flex: none;
     height: 14px;
 }
 .wall-chip {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 6px;
-    background-color: var(--paper);
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    padding: 4px 9px;
-    font-size: 12px;
-    transition-property: background-color, border-color;
-    transition-duration: 150ms;
+    gap: 8px;
+    width: 116px;
+    height: 28px;
+    background-color: transparent;
+    border: 0;
+    border-radius: 6px;
+    padding: 0 6px 0 0;
+    color: var(--ink);
+    font-size: 13px;
 }
 .wall-chip:hover {
-    border-color: oklch(0.438 0.030 265.3);
+    background-color: var(--raised);
 }
 .wall-chip.selected {
-    background-color: var(--raised);
-    border-color: var(--ink);
-    box-shadow: inset 0 0 0 1px var(--ink);
+    color: var(--ink);
 }
 .wall-swatch {
-    width: 10px;
-    height: 10px;
-    border-radius: 2px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
     flex: none;
 }
 .wall-chip-name {
-    font-family: BrandFont, Chillax, sans-serif;
-    font-variation-settings: "wght" 700;
-    font-weight: 700;
+    flex: 1;
+    min-width: 0;
+    display: block;
+    font-variation-settings: "wght" 500, "wdth" 100;
+    font-weight: 500;
     white-space: nowrap;
-    font-size: 12px;
-}
-.wall-chip-check {
-    width: 13px;
-    flex: none;
-    font-weight: 800;
-    color: oklch(0.838 0.121 159.6);
-    text-align: center;
-    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+    font-size: 13px;
 }
 .wall-chip-gdot {
     width: 8px;
@@ -1977,60 +2074,9 @@ pub const SHEET: &str = css!(
     border-radius: 50%;
     flex: none;
 }
-.wall-mute {
-    width: 22px;
-    height: 22px;
-    border: 1px solid var(--line);
-    background-color: var(--dark-3);
-    border-radius: 4px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--ink);
-    padding: 0;
-    flex: none;
-    margin-left: 3px;
-}
-.wall-mute.is-muted {
-    color: var(--ink-3);
-}
-.wall-solo {
-    width: 22px;
-    height: 22px;
-    border: 1px solid var(--line);
-    background-color: var(--dark-3);
-    border-radius: 4px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--ink-3);
-    padding: 0;
-    flex: none;
-    margin-left: 3px;
-    font-family: UIFont, Archivo, sans-serif;
-    font-size: 11px;
-    font-weight: 800;
-    line-height: 1;
-}
 .wall-solo.is-solo {
     background-color: oklch(0.80 0.13 85);
-    border-color: oklch(0.80 0.13 85);
     color: oklch(0.20 0.01 285);
-}
-.wall-chip-remove {
-    width: 20px;
-    height: 20px;
-    border: 1px solid var(--line);
-    background-color: var(--raised);
-    color: var(--ink-3);
-    border-radius: 4px;
-    font-size: 12px;
-    line-height: 1;
-    padding: 0;
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
 }
 .wall-chip-remove:hover {
     background-color: oklch(0.285 0.035 19.5);
@@ -2060,94 +2106,35 @@ pub const SHEET: &str = css!(
         transform: translateX(270%);
     }
 }
-.candidate-strip {
-    flex: none;
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding-top: 6px;
-    border-top: 1px solid var(--line);
-    min-width: 0;
-}
-.cand-label {
-    flex: none;
-    width: 80px;
-    padding-top: 26px;
-    font-size: 10px;
-    font-variation-settings: "wght" 800, "wdth" 92;
-    font-weight: 800;
-    letter-spacing: 0.09em;
-    color: var(--ink-3);
-    text-transform: uppercase;
-    line-height: 1.5;
-}
-.cand-label.full {
-    color: oklch(0.837 0.164 84.4);
-    width: 118px;
-}
 .cand-scroll {
     flex: 1 1 auto;
     min-width: 0;
-    height: 118px;
+    height: 36px;
     display: flex;
-    overflow-x: scroll;
+    align-items: center;
+    gap: 4px;
+    margin-left: -8px;
+    overflow-x: auto;
     overflow-y: hidden;
     --zgui-scrollbar-thumb: oklch(0.32 0 0);
 }
-.cand-row {
-    display: flex;
-    gap: 10px;
-    min-width: 0;
-    padding-bottom: 2px;
-    align-items: flex-start;
-}
 .cand {
-    position: relative;
     flex: none;
-    width: 128px;
     display: flex;
-    flex-direction: column;
-}
-.cand-video {
-    display: flex;
-    width: 128px;
-    height: 72px;
-    border-radius: 0;
-    overflow: hidden;
-    position: relative;
-    padding: 0;
-    border: 0;
     align-items: center;
-    justify-content: center;
-    transition-property: transform, filter;
-    transition-duration: 150ms;
-}
-.cand-video:hover {
-    transform: translateY(-1px);
-    filter: brightness(1.12);
-}
-.cand-video .pic-initials {
-    font-size: 22px;
-}
-.cand-underline {
-    height: 1px;
-    width: 128px;
-}
-.cand-name-line {
-    display: flex;
-    align-items: baseline;
-    gap: 4px;
-    padding-top: 4px;
-    min-width: 0;
+    gap: 8px;
+    height: 32px;
+    padding: 0 10px 0 8px;
+    border: 0;
+    border-radius: 8px;
+    background-color: transparent;
+    color: var(--ink);
 }
 .cand-name {
-    font-size: 11.5px;
-    font-variation-settings: "wght" 700, "wdth" 92;
-    font-weight: 700;
+    font-size: 13px;
+    font-variation-settings: "wght" 500, "wdth" 100;
+    font-weight: 500;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
 }
 .cand-meta {
     font-size: 11.5px;
@@ -2156,56 +2143,30 @@ pub const SHEET: &str = css!(
     white-space: nowrap;
     flex: none;
 }
-.cand-add {
-    display: flex;
-    width: 128px;
-    height: 22px;
-    margin-top: 3px;
-    border: 1px solid var(--line);
-    border-radius: 0;
-    background-color: var(--raised);
-    color: var(--ink);
-    font-size: 11.5px;
-    font-variation-settings: "wght" 700, "wdth" 92;
-    font-weight: 700;
-    padding: 0;
-    align-items: center;
-    justify-content: center;
-    line-height: 1;
-}
-.cand-add:hover {
-    background-color: var(--line);
-}
-.cand-add.disabled {
-    opacity: 0.45;
-}
 
 /* Chat dock */
 .chat-dock {
     flex: 0 0 320px;
     width: 320px;
-    border-left: 1px solid var(--line);
-    background-color: var(--panel);
-    border-radius: 10px;
+    border-left: 1px solid var(--line-2);
+    background-color: transparent;
     display: flex;
     flex-direction: column;
     min-height: 0;
     overflow: hidden;
 }
 .chat-head {
-    padding: 9px 12px 8px;
-    border-bottom: 1px solid var(--line);
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--line-2);
     flex: none;
     display: flex;
     flex-direction: column;
 }
 .chat-title {
-    font-size: 12px;
-    font-variation-settings: "wght" 800, "wdth" 92;
+    font-size: 14px;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 800;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: var(--ink-3);
+    color: var(--ink);
     display: block;
     margin-bottom: 9px;
 }
@@ -2215,13 +2176,13 @@ pub const SHEET: &str = css!(
     gap: 7px;
 }
 .chat-pill {
-    border: 1.5px solid var(--line);
-    background-color: var(--dark-3);
+    border: 1px solid var(--line);
+    background-color: transparent;
     color: var(--ink-3);
-    border-radius: 999px;
+    border-radius: 6px;
     padding: 5px 12px;
     font-size: 12.5px;
-    font-variation-settings: "wght" 700, "wdth" 92;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 700;
     display: inline-flex;
     gap: 6px;
@@ -2241,7 +2202,7 @@ pub const SHEET: &str = css!(
     background-color: var(--line);
     color: var(--ink);
     font-size: 10.5px;
-    font-variation-settings: "wght" 800, "wdth" 92;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 800;
     display: inline-flex;
     align-items: center;
@@ -2252,18 +2213,11 @@ pub const SHEET: &str = css!(
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 8px 12px 0;
-    padding: 9px 11px;
-    background-color: var(--raised);
-    border: 1px solid var(--line);
-    border-radius: 6px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line-2);
     font-size: 12.5px;
     flex: none;
     min-height: 35px;
-}
-.pb-guest {
-    color: var(--ink-3);
-    font-size: 12.5px;
 }
 .pb-balance {
     font-weight: 700;
@@ -2291,8 +2245,8 @@ pub const SHEET: &str = css!(
 .chat-input-row {
     display: flex;
     gap: 8px;
-    padding: 9px 12px;
-    border-top: 1px solid var(--line);
+    padding: 12px 16px;
+    border-top: 1px solid var(--line-2);
     flex: none;
     align-items: center;
 }
@@ -2300,25 +2254,28 @@ pub const SHEET: &str = css!(
     flex: 1;
     min-width: 0;
     width: auto;
-    height: 40px;
+    height: 36px;
     background-color: var(--dark-3);
     border: 1px solid var(--line);
-    border-radius: 9px;
+    border-radius: 8px;
     color: var(--ink);
     padding: 8px 12px;
-    font-size: 13.5px;
+    font-size: 13px;
 }
 .chat-send {
-    border: 0;
-    background-color: var(--ink);
-    color: var(--paper);
-    border-radius: 9px;
+    border: 1px solid;
+    background-color: var(--blue);
+    background-image: linear-gradient(to bottom, oklch(0.62 0.2 260), oklch(0.546 0.23 260));
+    box-shadow: inset 0 1px 0 0 oklch(1 0 0 / 0.22);
+    color: var(--on-color);
+    border-color: oklch(0.468 0.209 260);
+    border-radius: 8px;
     padding: 9px 16px;
     font-family: UIFont, Archivo, sans-serif;
     font-size: 13px;
-    font-variation-settings: "wght" 700, "wdth" 92;
+    font-variation-settings: "wght" 600, "wdth" 100;
     font-weight: 700;
-    height: 40px;
+    height: 36px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2564,10 +2521,8 @@ pub const SHEET: &str = css!(
     gap: 6px;
 }
 .pin-label {
-    font-size: 10px;
+    font-size: 12.5px;
     font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--ink-3);
 }
 .pin-by {
@@ -2850,18 +2805,25 @@ pub const SHEET: &str = css!(
 
 /* Pressing answers with a shade, not a scale: glyphs must not be scaled.
    Last in the sheet, so it wins over the hover rules above. */
+/* Rows that only make sense in some states stay mounted and hide. */
+.app .is-hidden {
+    display: none;
+}
+
 .btn:active,
+.btn-quiet:active,
+.wall-tool:active,
+.cand:active,
+.watch-row-btn:active,
 .btn-ghost-dark:active,
 .rec-stop-btn:active,
 .pin-btn:active,
 .row-remove-btn:active {
     background-color: var(--line);
 }
-.btn-dark:active,
-.btn-sync:active,
-.watch-row-btn:active {
-    background-color: oklch(0.424 0.199 265.6);
-    border-color: oklch(0.424 0.199 265.6);
+.btn-dark:active {
+    background-image: none;
+    background-color: oklch(0.488 0.243 264.4);
 }
 "####
 );
