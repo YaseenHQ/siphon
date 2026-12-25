@@ -2335,6 +2335,7 @@ fn ManageView(state: UiState, view: ViewState) -> impl IntoView {
     let filter = view.filter;
     let draft = view.draft;
     let rail_tab = view.rail_tab;
+    let narrow = view.narrow;
     let row_state = state.clone();
     let row_view = view.clone();
     let recordings_state = state.clone();
@@ -2349,11 +2350,11 @@ fn ManageView(state: UiState, view: ViewState) -> impl IntoView {
             column(class = "manage-wrap") {
                 row(class = "manage-grid") {
                     column(class = "panel channels-panel") {
-                        row(class = "panel-head") {
-                            text(class = "panel-title") {"Channels"}
-                            text(class = "head-note") {{move || count_note.get()}}
-                        }
                         row(class = "toolbar") {
+                            row(class = "toolbar__title") {
+                                text(class = "panel-title") {"Channels"}
+                                text(class = "head-note") {{move || count_note.get()}}
+                            }
                             Input(
                                 value = filter,
                                 placeholder = "Filter channels",
@@ -2377,13 +2378,25 @@ fn ManageView(state: UiState, view: ViewState) -> impl IntoView {
                                     }
                                 )
                                 control(
-                                    class = "btn btn-dark",
+                                    class = "btn",
                                     tabindex = Focus::Sequential,
                                     on:click = {
                                         let add_login = Rc::clone(&add_login);
                                         move |_| add_login()
                                     }
                                 ) {"Add channel"}
+                            }
+                        }
+                        if move || !narrow.get() {
+                            row(class = "channel-head") {
+                                text(class = "channel-head__name") {"Channel"}
+                                row(class = "ch-toggles") {
+                                    text(class = "channel-head__cell") {"Live alert"}
+                                    text(class = "channel-head__cell") {"Title alert"}
+                                    text(class = "channel-head__cell") {"Record"}
+                                }
+                                text(class = "channel-head__state") {"Last live"}
+                                box(class = "channel-head__end") {}
                             }
                         }
                         ScrollArea(class = "scrollable channels") {
@@ -2500,36 +2513,29 @@ fn ChannelRow(
             }
         })
     });
-    let login = Signal::derive_local(move || channel.with(|c| c.login.clone()));
+    let login = Signal::derive_local(move || channel.with(login_note));
     let initials = Signal::derive_local(move || initials(&display_name.get()));
     let avatar_path = Signal::derive_local(move || {
         let id = channel.with(|c| c.avatar)?;
         state.avatars.with(|paths| paths.get(&id).cloned())
     });
     let hue = Signal::derive_local(move || channel.with(|c| chat_hue(c.chat_color)));
-    let edge_color = Signal::derive_local(move || chat_css_color(channel.with(|c| c.chat_color)));
     let avatar_bg = Signal::derive_local(move || format!("oklch(0.540 0.110 {:.1})", hue.get()));
     let live = Signal::derive_local(move || channel.with(|c| c.live));
     let recording = Signal::derive_local(move || {
-        channel.with(|c| c.live && c.record)
-            || state.pipelines.get().iter().any(|pipeline| {
-                pipeline.with(|pipeline| pipeline.key.channel == id && is_recorded(pipeline))
-            })
+        state.pipelines.get().iter().any(|pipeline| {
+            pipeline.with(|pipeline| pipeline.key.channel == id && is_recording(pipeline))
+        })
     });
     let error =
         Signal::derive_local(move || channel.with(|c| channel_error(c, &state.pipelines.get())));
-    let resolve_error = Signal::derive_local(move || channel.with(|c| c.error.clone()));
     let pinned = Signal::derive_local(move || state.pins.get().contains(&id));
     let title = Signal::derive_local(move || {
-        if resolve_error.get().is_some() {
-            return "Resolve failed".to_owned();
-        }
         channel
             .with(|c| c.title.clone())
             .filter(|title| !title.is_empty())
             .unwrap_or_else(|| "No title".to_owned())
     });
-    let points_balance = state.points_balance;
     let meta = Signal::derive_local(move || {
         if let Some(error) = error.get() {
             return error;
@@ -2546,9 +2552,6 @@ fn ChannelRow(
                 if let Some(viewers) = c.viewers {
                     parts.push(format!("{} viewers", format_count(viewers)));
                 }
-                if let Some(balance) = points_balance.get() {
-                    parts.push(format!("◆ {} pts", format_balance(balance)));
-                }
                 if let Some(points) = c.points
                     && let Some(streak) = points.streak_value
                 {
@@ -2562,28 +2565,16 @@ fn ChannelRow(
                 }
                 parts.join(" · ")
             } else {
-                let game = c
-                    .game
-                    .clone()
-                    .filter(|game| !game.is_empty())
-                    .unwrap_or_else(|| "No game".to_owned());
-                let last = c
-                    .last_live_ms
-                    .map_or_else(|| "unknown".to_owned(), |at| format_ago(at, now));
-                format!("{game} · last live {last}")
+                offline_line(c)
             }
         })
     });
-    let status_label = Signal::derive_local(move || {
-        if error.get().is_some() {
-            "Error"
-        } else if recording.get() {
-            "Recording"
-        } else if live.get() {
-            "Live"
-        } else {
-            "Offline"
-        }
+    // The right-hand column of an offline row: when it was last live.
+    let last_live = Signal::derive_local(move || {
+        let now = view.now.get();
+        channel
+            .with(|c| c.last_live_ms)
+            .map_or_else(|| "Unknown".to_owned(), |at| format_ago(at, now))
     });
 
     let prefs = Signal::derive_local(move || state.settings.with(|settings| settings.channel(id)));
@@ -2642,8 +2633,8 @@ fn ChannelRow(
                 row(
                     class = "channel-row",
                     class:narrow = move || narrow.get(),
+                    class:is-live = move || live.get(),
                     class:is-error = move || error.get().is_some(),
-                    var:--channel-color = move || Some(edge_color.get()),
                 ) {
                     box(
                         class = "avatar",
@@ -2657,15 +2648,21 @@ fn ChannelRow(
                     }
                     column(class = "ch-main") {
                         row(class = "ch-name-line") {
-                            box(
-                                class = "status-ball",
-                                class:is-error = move || error.get().is_some(),
-                                class:is-recording = move || error.get().is_none() && recording.get(),
-                                class:is-live = move || error.get().is_none() && !recording.get() && live.get(),
-                                a11y:label = move || status_label.get()
-                            ) {}
                             text(class = "ch-name") {{move || display_name.get()}}
-                            text(class = "ch-login") {{move || format!("@{}", login.get())}}
+                            if move || login.get().is_some() {
+                                text(class = "ch-login") {
+                                    {move || login.get().map_or_else(String::new, |login| format!("@{login}"))}
+                                }
+                            }
+                            if move || live.get() {
+                                text(class = "badge badge-live") {"Live"}
+                            }
+                            if move || recording.get() {
+                                text(class = "badge badge-rec") {"Recording"}
+                            }
+                            if move || error.get().is_some() {
+                                text(class = "badge badge-error") {"Error"}
+                            }
                             control(
                                 class = "pin-btn",
                                 class:is-pinned = move || pinned.get(),
@@ -2679,17 +2676,10 @@ fn ChannelRow(
                                     vector(class = "icon", prop:svg = ICON_PIN)
                                 }
                             }
-                            if move || pinned.get() {
-                                row(class = "tag tag-pin") {
-                                    vector(class = "icon", prop:svg = ICON_PIN_SMALL)
-                                    text(class = "tag__text") {"Pinned"}
-                                }
-                            }
                         }
-                        text(
-                            class = "ch-title",
-                            class:err-title = move || resolve_error.get().is_some()
-                        ) {{move || title.get()}}
+                        if move || live.get() {
+                            text(class = "ch-title") {{move || title.get()}}
+                        }
                         text(
                             class = "ch-meta",
                             class:err-meta = move || error.get().is_some()
@@ -2697,16 +2687,22 @@ fn ChannelRow(
                     }
                     row(class = "ch-toggles") {
                         column(class = "toggle-unit") {
-                            Switch(size = SwitchSize::Sm, checked = notify_live)
-                            text(class = "toggle-caption") {"Notify LIVE"}
+                            Switch(size = SwitchSize::Sm, checked = notify_live, a11y:label = "Live alert")
+                            if move || narrow.get() {
+                                text(class = "toggle-caption") {"Live alert"}
+                            }
                         }
                         column(class = "toggle-unit") {
-                            Switch(size = SwitchSize::Sm, checked = notify_titles)
-                            text(class = "toggle-caption") {"Notify TITLE"}
+                            Switch(size = SwitchSize::Sm, checked = notify_titles, a11y:label = "Title alert")
+                            if move || narrow.get() {
+                                text(class = "toggle-caption") {"Title alert"}
+                            }
                         }
-                        column(class = "toggle-unit") {
-                            Switch(size = SwitchSize::Sm, checked = record)
-                            text(class = "toggle-caption") {"Record"}
+                        column(class = "toggle-unit toggle-record") {
+                            Switch(size = SwitchSize::Sm, checked = record, a11y:label = "Record")
+                            if move || narrow.get() {
+                                text(class = "toggle-caption") {"Record"}
+                            }
                         }
                     }
                     if move || live.get() {
@@ -2720,9 +2716,7 @@ fn ChannelRow(
                             text {"Watch"}
                         }
                     } else {
-                        text(class = "row-status-word") {
-                            {move || if error.get().is_some() { "error" } else { "offline" }}
-                        }
+                        text(class = "row-status-word") {{move || last_live.get()}}
                     }
                     control(
                         class = "row-remove-btn",
@@ -2835,7 +2829,7 @@ fn RecordingsPanel(state: UiState, view: ViewState) -> impl IntoView {
                     }
                     if move || recordings(&pipelines.get()).is_empty() {
                         text(class = "empty-row") {
-                            "No recording is running. Pick a channel above and press Record once, or turn Record on in Channels."
+                            "No recording is running. Enter a channel below and press Record, or turn Record on in Channels."
                         }
                     }
                 }
@@ -2911,17 +2905,6 @@ fn RecordingRow(
             .and_then(|row| row.with(|channel| channel.avatar))?;
         state.avatars.with(|paths| paths.get(&avatar).cloned())
     });
-    let edge_color = Signal::derive_local(move || {
-        let channel_id = pipeline.with(|pipeline| pipeline.key.channel);
-        channels
-            .get()
-            .iter()
-            .find(|row| row.with_untracked(|channel| channel.id == channel_id))
-            .map_or_else(
-                || format!("oklch(0.549 0.140 {:.1})", hue.get()),
-                |row| row.with(|channel| chat_css_color(channel.chat_color)),
-            )
-    });
     let avatar_bg = Signal::derive_local(move || format!("oklch(0.523 0.111 {:.1})", hue.get()));
     let title_line = Signal::derive_local(move || {
         let pipeline = pipeline.get();
@@ -2985,9 +2968,9 @@ fn RecordingRow(
         }
     });
     let progress_width = Signal::derive_local(move || {
-        if active.get() {
-            "64%".to_owned()
-        } else if has_disk.get() && failed.get().is_none() {
+        // A live recording has no known end, so the bar is full while it
+        // writes and never pretends to be a percentage.
+        if active.get() || (has_disk.get() && failed.get().is_none()) {
             "100%".to_owned()
         } else {
             "0%".to_owned()
@@ -3008,10 +2991,7 @@ fn RecordingRow(
 
     view! {
         column(class = "recording") {
-            row(
-                class = "rec-row",
-                var:--channel-color = move || Some(edge_color.get())
-            ) {
+            row(class = "rec-row") {
                 box(
                     class = "avatar rec-avatar",
                     style:background-color = move || Some(avatar_bg.get())
@@ -3025,6 +3005,19 @@ fn RecordingRow(
                 column(class = "rec-main") {
                     text(class = "rec-title") {{move || title_line.get()}}
                     text(class = "rec-meta") {{move || meta_line.get()}}
+                    row(
+                        class = "rec-status",
+                        class:writing = move || active.get() && failed.get().is_none(),
+                        class:done = move || !active.get() && has_disk.get() && failed.get().is_none(),
+                        class:failed = move || failed.get().is_some(),
+                        class:idle = move || !active.get() && !has_disk.get() && failed.get().is_none()
+                    ) {
+                        text {{move || status_text.get()}}
+                        text(class = "orient-tag") {"16:9"}
+                        if move || dual.get() {
+                            text(class = "orient-tag") {"9:16"}
+                        }
+                    }
                     if move || failed.get().is_some() {
                         text(class = "rec-error") {{move || failed.get().unwrap_or_default()}}
                     }
@@ -3034,19 +3027,6 @@ fn RecordingRow(
                             class:writing = move || active.get(),
                             style:width = move || Some(progress_width.get())
                         ) {}
-                    }
-                }
-                row(
-                    class = "rec-status",
-                    class:writing = move || active.get() && failed.get().is_none(),
-                    class:done = move || !active.get() && has_disk.get() && failed.get().is_none(),
-                    class:failed = move || failed.get().is_some(),
-                    class:idle = move || !active.get() && !has_disk.get() && failed.get().is_none()
-                ) {
-                    text {{move || status_text.get()}}
-                    text(class = "orient-tag") {"16:9"}
-                    if move || dual.get() {
-                        text(class = "orient-tag") {"9:16"}
                     }
                 }
                 if move || active.get() {
@@ -6571,6 +6551,34 @@ const fn is_recorded(pipeline: &PipelineView) -> bool {
     pipeline.recording || pipeline.disk.is_some()
 }
 
+/// Whether a pipeline is writing right now, unlike [`is_recorded`], which
+/// also counts a finished recording that is still listed.
+fn is_recording(pipeline: &PipelineView) -> bool {
+    pipeline.recording || pipeline.disk.as_ref().is_some_and(|disk| disk.active)
+}
+
+/// The login, when it says something the display name does not.
+fn login_note(channel: &ChannelView) -> Option<String> {
+    (!channel.display_name.is_empty()
+        && channel.display_name.to_lowercase() != channel.login.to_lowercase())
+    .then(|| channel.login.clone())
+}
+
+/// The one line under an offline channel's name: its last title and game.
+fn offline_line(channel: &ChannelView) -> String {
+    let parts: Vec<&str> = [channel.title.as_deref(), channel.game.as_deref()]
+        .into_iter()
+        .flatten()
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+        .collect();
+    if parts.is_empty() {
+        "No title".to_owned()
+    } else {
+        parts.join(" · ")
+    }
+}
+
 /// The login of a channel, for display: pipelines are keyed by channel id.
 fn login_for(
     channels: RwSignal<Rc<Vec<RwSignal<ChannelView, LocalStorage>>>, LocalStorage>,
@@ -6665,7 +6673,6 @@ const ICON_RESTORE: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="
 const ICON_CLOSE: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M1 1L9 9M9 1L1 9" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" fill="none"/></svg>"#;
 const ICON_PIN: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 2.5h5V9l4.5 6H5L9.5 9zM11 15h2v6.5h-2z" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>"#;
 const ICON_PIN_FILLED: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 2.5h5V9l4.5 6H5L9.5 9zM11 15h2v6.5h-2z" stroke="currentColor" stroke-width="1.5" fill="currentColor"/></svg>"#;
-const ICON_PIN_SMALL: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 2.5h5V9l4.5 6H5L9.5 9zM11 15h2v6.5h-2z" stroke="currentColor" stroke-width="1.7" fill="none"/></svg>"#;
 const ICON_PLAY: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><path d="M2 1.5L10.5 6L2 10.5Z" fill="currentColor"/></svg>"#;
 const ICON_SPEAKER: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>"#;
 const ICON_SPEAKER_MUTED: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>"#;
@@ -6676,6 +6683,48 @@ const ICON_CHAT: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn named(login: &str, display_name: &str) -> ChannelView {
+        ChannelView {
+            id: 1,
+            login: login.to_owned(),
+            display_name: display_name.to_owned(),
+            chat_color: ChatColor::Twitch(0),
+            avatar: None,
+            live: false,
+            title: None,
+            game: None,
+            game_id: None,
+            viewers: None,
+            collaboration_viewers: None,
+            stream_start_ms: None,
+            last_live_ms: None,
+            stream_id: None,
+            error: None,
+            record: false,
+            points: None,
+        }
+    }
+
+    #[test]
+    fn a_login_shows_only_when_it_differs_from_the_name() {
+        assert_eq!(login_note(&named("nosiiree", "Nosiiree")), None);
+        assert_eq!(login_note(&named("nosiiree", "")), None);
+        assert_eq!(
+            login_note(&named("hanako", "花子")).as_deref(),
+            Some("hanako")
+        );
+    }
+
+    #[test]
+    fn an_offline_line_skips_what_is_missing() {
+        let mut channel = named("a", "A");
+        assert_eq!(offline_line(&channel), "No title");
+        channel.game = Some("Art".to_owned());
+        assert_eq!(offline_line(&channel), "Art");
+        channel.title = Some(" chill ".to_owned());
+        assert_eq!(offline_line(&channel), "chill · Art");
+    }
 
     #[test]
     fn zero_width_emotes_group_onto_their_base() {

@@ -1,10 +1,9 @@
 //! The window styling: the zgui-ui theme tokens and the application sheet.
 //!
 //! `THEME_CSS` is the token block every zgui-ui control reads; `SHEET` is the
-//! hand-written CSS for the classes in `app.rs`. The palette follows the
-//! Twitch desktop surfaces measured live: hinted greys for the neutral ramp,
-//! with the app's semantic colors (live red, recording violet, error orange)
-//! on top.
+//! hand-written CSS for the classes in `app.rs`. The colors and shapes follow
+//! the dark theme of Cloudflare's Kumo design system, with the app's semantic
+//! colors (live red, recording violet, error amber) on top.
 
 use zgui::prelude::*;
 
@@ -12,32 +11,32 @@ use zgui::prelude::*;
 /// rather than written as a second style sheet so the provider owns the cascade
 /// and every control is themed by one palette.
 pub const THEME_CSS: &str = r"
-    --zui-color-background: oklch(0.165 0.004 285.9);
-    --zui-color-foreground: oklch(0.953 0.003 286.3);
-    --zui-color-card: oklch(0.210 0.006 285.9);
-    --zui-color-card-foreground: oklch(0.953 0.003 286.3);
-    --zui-color-popover: oklch(0.210 0.006 285.9);
-    --zui-color-popover-foreground: oklch(0.953 0.003 286.3);
-    --zui-color-primary: oklch(0.953 0.003 286.3);
-    --zui-color-primary-foreground: oklch(0.165 0.004 285.9);
-    --zui-color-secondary: oklch(0.271 0.011 285.6);
-    --zui-color-secondary-foreground: oklch(0.953 0.003 286.3);
-    --zui-color-muted: oklch(0.241 0.008 285.8);
-    --zui-color-muted-foreground: oklch(0.571 0.016 285.9);
-    --zui-color-accent: oklch(0.271 0.011 285.6);
-    --zui-color-accent-foreground: oklch(0.953 0.003 286.3);
-    --zui-color-destructive: oklch(0.576 0.209 29.5);
+    --zui-color-background: oklch(0.1 0 0);
+    --zui-color-foreground: oklch(0.97 0 0);
+    --zui-color-card: oklch(0.17 0 0);
+    --zui-color-card-foreground: oklch(0.97 0 0);
+    --zui-color-popover: oklch(0.17 0 0);
+    --zui-color-popover-foreground: oklch(0.97 0 0);
+    --zui-color-primary: oklch(0.5195 0.2092 260);
+    --zui-color-primary-foreground: oklch(1 0 0);
+    --zui-color-secondary: oklch(0.269 0 0);
+    --zui-color-secondary-foreground: oklch(0.97 0 0);
+    --zui-color-muted: oklch(0.21 0.006 285.9);
+    --zui-color-muted-foreground: oklch(0.556 0 0);
+    --zui-color-accent: oklch(0.269 0 0);
+    --zui-color-accent-foreground: oklch(0.97 0 0);
+    --zui-color-destructive: oklch(0.577 0.245 27.3);
     --zui-color-destructive-foreground: oklch(1 0 0);
-    --zui-color-border: oklch(0.356 0.015 285.6);
-    --zui-color-input: oklch(0.356 0.015 285.6);
-    --zui-color-ring: oklch(0.546 0.215 262.9);
-    --zui-color-tooltip: oklch(0.210 0.006 285.9);
-    --zui-color-tooltip-foreground: oklch(0.953 0.003 286.3);
-    --zui-color-tooltip-border: oklch(0.356 0.015 285.6);
-    --zui-color-control-switch-off: oklch(0.356 0.015 285.6);
-    --zui-color-control-switch-thumb: oklch(0.953 0.003 286.3);
-    --zui-color-control-switch-thumb-on: oklch(0.165 0.004 285.9);
-    --zui-radius-base: 0px;
+    --zui-color-border: oklch(0.32 0 0);
+    --zui-color-input: oklch(0.32 0 0);
+    --zui-color-ring: oklch(0.5195 0.2092 260);
+    --zui-color-tooltip: oklch(0.17 0 0);
+    --zui-color-tooltip-foreground: oklch(0.97 0 0);
+    --zui-color-tooltip-border: oklch(0.32 0 0);
+    --zui-color-control-switch-off: oklch(0.32 0 0);
+    --zui-color-control-switch-thumb: oklch(0.97 0 0);
+    --zui-color-control-switch-thumb-on: oklch(1 0 0);
+    --zui-radius-base: 8px;
     /* The switch/checkbox components declare their own transition-property and
        read this token; Terminal sets it to 0ms. Overriding the token is what
        actually makes the stock transitions run. */
@@ -51,21 +50,25 @@ pub const THEME_CSS: &str = r"
 pub const SHEET: &str = css!(
     r####"
 :root {
-    /* The Twitch hinted-grey ramp, in OKLCH. Semantic colors and per-channel
+    /* Kumo's dark neutral ramp, in OKLCH. Semantic colors and per-channel
        colors are the only other hues. */
-    --ink: oklch(0.953 0.003 286.3);
-    --ink-2: oklch(0.869 0.008 286.2);
-    --ink-3: oklch(0.751 0.016 286.0);
-    --paper: oklch(0.165 0.004 285.9);
-    --panel: oklch(0.210 0.006 285.9);
-    --raised: oklch(0.271 0.011 285.6);
-    --dark-3: oklch(0.241 0.008 285.8);
-    --line: oklch(0.356 0.015 285.6);
-    --line-2: oklch(0.271 0.011 285.6);
-    --red: oklch(0.576 0.209 29.5);
+    --ink: oklch(0.97 0 0);
+    --ink-2: oklch(0.87 0 0);
+    --ink-3: oklch(0.708 0 0);
+    --ink-4: oklch(0.556 0 0);
+    --paper: oklch(0.1 0 0);
+    --panel: oklch(0.17 0 0);
+    --raised: oklch(0.269 0 0);
+    --dark-3: oklch(0.21 0.006 285.9);
+    --line: oklch(0.32 0 0);
+    --line-2: oklch(0.269 0 0);
+    --recessed: oklch(0.15 0 0);
+    --violet: oklch(0.496 0.265 301.9);
+    --on-color: oklch(1 0 0);
+    --red: oklch(0.577 0.245 27.3);
     --amber: oklch(0.626 0.125 70.4);
     --green: oklch(0.513 0.117 156.4);
-    --blue: oklch(0.546 0.215 262.9);
+    --blue: oklch(0.5195 0.2092 260);
     --error-fg: oklch(0.838 0.090 29.2);
     --ok-fg: oklch(0.716 0.158 153.0);
     --warn-fg: oklch(0.796 0.134 81.4);
@@ -192,18 +195,18 @@ pub const SHEET: &str = css!(
     align-items: center;
     gap: 2px;
     padding: 3px;
-    background-color: var(--raised);
-    border: 1px solid var(--line);
-    border-radius: 999px;
+    background-color: var(--recessed);
+    border: 1px solid var(--line-2);
+    border-radius: 8px;
 }
 .seg-btn {
-    border: 0;
+    border: 1px solid transparent;
     background-color: transparent;
     color: var(--ink-3);
-    padding: 6px 22px;
-    border-radius: 999px;
-    font-family: BrandFont, Chillax, sans-serif;
-    font-variation-settings: "wght" 600;
+    padding: 5px 20px;
+    border-radius: 6px;
+    font-family: UIFont, Archivo, sans-serif;
+    font-variation-settings: "wght" 550, "wdth" 96;
     font-weight: 600;
     font-size: 13.5px;
     letter-spacing: 0.01em;
@@ -216,8 +219,9 @@ pub const SHEET: &str = css!(
     color: var(--ink);
 }
 .seg-btn.on {
-    background-color: var(--ink);
-    color: var(--paper);
+    background-color: var(--raised);
+    border-color: var(--line);
+    color: var(--ink);
 }
 .account-group {
     display: flex;
@@ -246,7 +250,7 @@ pub const SHEET: &str = css!(
     line-height: 1;
 }
 .account-avatar.signed-out {
-    background-color: oklch(0.447 0.019 285.6);
+    background-color: oklch(0.439 0 0);
 }
 .caption-btns {
     display: flex;
@@ -271,10 +275,10 @@ pub const SHEET: &str = css!(
     transition-duration: 120ms;
 }
 .caption-btn:hover {
-    background-color: oklch(0.953 0.003 286.3 / 0.09);
+    background-color: oklch(0.97 0 0 / 0.09);
 }
 .caption-btn:active {
-    background-color: oklch(0.953 0.003 286.3 / 0.17);
+    background-color: oklch(0.97 0 0 / 0.17);
 }
 .caption-close:hover {
     background-color: oklch(0.536 0.191 30.1);
@@ -347,7 +351,7 @@ pub const SHEET: &str = css!(
 }
 .app .zui-input:focus-visible {
     border-color: var(--blue);
-    box-shadow: 0 0 0 2px oklch(0.546 0.215 262.9 / 0.35);
+    box-shadow: 0 0 0 2px oklch(0.5195 0.2092 260 / 0.35);
 }
 .app .zui-native-select {
     height: 30px;
@@ -362,7 +366,7 @@ pub const SHEET: &str = css!(
 }
 .app .zui-native-select:focus-visible {
     border-color: var(--blue);
-    box-shadow: 0 0 0 2px oklch(0.546 0.215 262.9 / 0.35);
+    box-shadow: 0 0 0 2px oklch(0.5195 0.2092 260 / 0.35);
 }
 .btn {
     display: inline-flex;
@@ -373,7 +377,7 @@ pub const SHEET: &str = css!(
     padding: 7px 13px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background-color: var(--raised);
+    background-color: var(--dark-3);
     color: var(--ink);
     font-family: UIFont, Archivo, sans-serif;
     font-size: 13px;
@@ -383,15 +387,15 @@ pub const SHEET: &str = css!(
     white-space: nowrap;
 }
 .btn:hover {
-    background-color: oklch(0.30 0.013 285.6);
+    background-color: var(--raised);
 }
 .btn-dark {
-    background-color: var(--ink);
-    color: var(--paper);
-    border-color: var(--ink);
+    background-color: var(--blue);
+    color: var(--on-color);
+    border-color: var(--blue);
 }
 .btn-dark:hover {
-    background-color: var(--ink-2);
+    background-color: oklch(0.488 0.243 264.4);
 }
 .btn-ghost-dark {
     display: inline-flex;
@@ -421,8 +425,8 @@ pub const SHEET: &str = css!(
     height: 32px;
     white-space: nowrap;
     border: 0;
-    background-color: var(--ink);
-    color: var(--paper);
+    background-color: var(--blue);
+    color: var(--on-color);
     border-radius: 8px;
     padding: 7px 16px;
     font-family: UIFont, Archivo, sans-serif;
@@ -431,7 +435,7 @@ pub const SHEET: &str = css!(
     font-weight: 800;
 }
 .btn-sync:hover {
-    background-color: var(--ink-2);
+    background-color: oklch(0.488 0.243 264.4);
 }
 .btn-sync.disabled {
     opacity: 0.45;
@@ -442,7 +446,18 @@ pub const SHEET: &str = css!(
 .btn.on {
     background-color: var(--blue);
     border-color: var(--blue);
-    color: var(--paper);
+    color: var(--on-color);
+}
+.btn:focus-visible,
+.btn-ghost-dark:focus-visible,
+.btn-sync:focus-visible,
+.seg-btn:focus-visible,
+.right-tab-btn:focus-visible,
+.watch-row-btn:focus-visible,
+.pin-btn:focus-visible,
+.row-remove-btn:focus-visible,
+.rec-stop-btn:focus-visible {
+    box-shadow: 0 0 0 2px oklch(0.685 0.169 237.3);
 }
 .icon {
     display: block;
@@ -453,10 +468,6 @@ pub const SHEET: &str = css!(
 .pin-btn .icon {
     width: 13px;
     height: 13px;
-}
-.tag-pin .icon {
-    width: 10px;
-    height: 10px;
 }
 .watch-row-btn .icon {
     width: 10px;
@@ -494,7 +505,7 @@ pub const SHEET: &str = css!(
 }
 .app .zui-switch:checked,
 .app .zui-switch.zui-switch--sm:checked {
-    background-color: var(--ink);
+    background-color: var(--blue);
 }
 .app .zui-switch > .zui-switch__thumb,
 .app .zui-switch.zui-switch--sm > .zui-switch__thumb {
@@ -512,8 +523,30 @@ pub const SHEET: &str = css!(
 }
 .app .zui-switch:checked > .zui-switch__thumb,
 .app .zui-switch.zui-switch--sm:checked > .zui-switch__thumb {
-    background-color: var(--paper);
+    background-color: var(--on-color);
     transform: translateX(15px);
+}
+/* A list of switches is mostly "on", so the rows' tracks stay grey and small:
+   colour is left for what is happening now. Record is violet everywhere. */
+.app .ch-toggles .zui-switch.zui-switch--sm {
+    width: 30px;
+    height: 17px;
+}
+.app .ch-toggles .zui-switch.zui-switch--sm:checked {
+    background-color: var(--ink-4);
+}
+.app .toggle-record .zui-switch.zui-switch--sm:checked {
+    background-color: var(--violet);
+}
+.app .ch-toggles .zui-switch.zui-switch--sm > .zui-switch__thumb {
+    width: 13px;
+    height: 13px;
+    margin-left: 2px;
+    background-color: var(--ink-3);
+}
+.app .ch-toggles .zui-switch.zui-switch--sm:checked > .zui-switch__thumb {
+    background-color: var(--on-color);
+    transform: translateX(13px);
 }
 
 /* Custom scroll hosts: engine thumb transparent, ListThumb draws the visible one. */
@@ -606,7 +639,7 @@ pub const SHEET: &str = css!(
 .panel {
     background-color: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 0;
+    border-radius: 10px;
 }
 .channels-panel {
     flex: 1 1 auto;
@@ -631,20 +664,20 @@ pub const SHEET: &str = css!(
     display: flex;
     gap: 2px;
     padding: 3px;
-    background-color: var(--raised);
-    border: 1px solid var(--line);
-    border-radius: 999px;
+    background-color: var(--recessed);
+    border: 1px solid var(--line-2);
+    border-radius: 8px;
 }
 .right-tab-btn {
     flex: 1 1 0;
     min-width: 0;
-    border: 0;
+    border: 1px solid transparent;
     background-color: transparent;
     color: var(--ink-3);
     padding: 6px 4px;
-    border-radius: 999px;
-    font-family: BrandFont, Chillax, sans-serif;
-    font-variation-settings: "wght" 600;
+    border-radius: 6px;
+    font-family: UIFont, Archivo, sans-serif;
+    font-variation-settings: "wght" 550, "wdth" 96;
     font-weight: 600;
     font-size: 13px;
     letter-spacing: 0.01em;
@@ -657,8 +690,9 @@ pub const SHEET: &str = css!(
     color: var(--ink);
 }
 .right-tab-btn.on {
-    background-color: var(--ink);
-    color: var(--paper);
+    background-color: var(--raised);
+    border-color: var(--line);
+    color: var(--ink);
 }
 .right-tab-panel {
     flex: 1 1 auto;
@@ -668,6 +702,7 @@ pub const SHEET: &str = css!(
     overflow: hidden;
     background-color: var(--panel);
     border: 1px solid var(--line);
+    border-radius: 10px;
 }
 .panel-head {
     flex: none;
@@ -692,10 +727,17 @@ pub const SHEET: &str = css!(
     flex: none;
     display: flex;
     gap: 8px;
-    padding: 8px 12px;
+    padding: 10px 14px;
     border-bottom: 1px solid var(--line-2);
     flex-wrap: wrap;
     align-items: center;
+}
+.toolbar__title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    margin-right: 12px;
 }
 .app .filter-input {
     flex: 1 1 140px;
@@ -723,12 +765,11 @@ pub const SHEET: &str = css!(
 .channel-row {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 6px 12px;
+    gap: 12px;
+    padding: 5px 14px;
     border-bottom: 1px solid var(--line-2);
-    border-left: 3px solid var(--channel-color, transparent);
     border-radius: 0;
-    min-height: 48px;
+    min-height: 50px;
     background-color: transparent;
     transition-property: background-color;
     transition-duration: 150ms;
@@ -736,8 +777,44 @@ pub const SHEET: &str = css!(
 .channel-row:hover {
     background-color: var(--raised);
 }
-.channel-row.is-error {
-    background-color: oklch(0.238 0.027 76.1);
+.channel-row.is-live {
+    background-color: oklch(0.21 0 0);
+}
+.channel-row.is-live:hover {
+    background-color: var(--raised);
+}
+.channel-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 29px 7px 14px;
+    background-color: oklch(0.12 0 0);
+    border-bottom: 1px solid var(--line-2);
+    color: var(--ink-3);
+    font-size: 12px;
+    font-variation-settings: "wght" 500, "wdth" 92;
+    white-space: nowrap;
+}
+.channel-head__name {
+    flex: 1;
+    min-width: 0;
+}
+.channel-head__cell {
+    display: block;
+    width: 62px;
+    text-align: center;
+}
+.channel-head__state {
+    display: block;
+    flex: none;
+    width: 86px;
+    text-align: center;
+}
+.channel-head__end {
+    flex: none;
+    width: 26px;
+    height: 1px;
 }
 .channel-row.pending {
     opacity: 0.65;
@@ -802,20 +879,7 @@ pub const SHEET: &str = css!(
     height: 10px;
     border-radius: 50%;
     flex: none;
-    background-color: oklch(0.447 0.019 285.6);
-}
-.status-ball.is-live {
-    background-color: var(--red);
-    animation: livePulse 1.8s ease-in-out infinite;
-}
-.status-ball.is-recording {
-    /* The streamer's chat color, as set on the row; purple is only the
-       fallback for a row that never got one. */
-    background-color: var(--channel-color, oklch(0.62 0.19 300));
-    animation: livePulse 1.8s ease-in-out infinite;
-}
-.status-ball.is-error {
-    background-color: var(--amber);
+    background-color: oklch(0.439 0 0);
 }
 @keyframes livePulse {
     0%, 100% {
@@ -828,9 +892,9 @@ pub const SHEET: &str = css!(
     }
 }
 .ch-name {
-    font-family: BrandFont, Chillax, sans-serif;
-    font-variation-settings: "wght" 700;
-    font-weight: 700;
+    font-family: UIFont, Archivo, sans-serif;
+    font-variation-settings: "wght" 600, "wdth" 96;
+    font-weight: 600;
     font-size: 14px;
     color: var(--ink);
     white-space: nowrap;
@@ -864,22 +928,26 @@ pub const SHEET: &str = css!(
     color: oklch(0.75 0.14 75);
     opacity: 0.9;
 }
-.tag {
-    font-size: 10.5px;
-    font-variation-settings: "wght" 700, "wdth" 92;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    padding: 2px 7px;
-    border-radius: 999px;
+.badge {
+    display: block;
     flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-variation-settings: "wght" 550, "wdth" 92;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--on-color);
 }
-.tag-pin {
-    background-color: var(--raised);
-    color: var(--ink-2);
-    border: 1px solid var(--line);
+.badge-live {
+    background-color: oklch(0.505 0.213 27.5);
+}
+.badge-rec {
+    background-color: var(--violet);
+}
+.badge-error {
+    background-color: oklch(0.353 0.079 65 / 0.6);
+    color: var(--warn-fg);
 }
 .ch-title {
     white-space: nowrap;
@@ -888,9 +956,6 @@ pub const SHEET: &str = css!(
     color: var(--ink-2);
     font-size: 13px;
     margin-top: 1px;
-}
-.ch-title.err-title {
-    color: var(--warn-fg);
 }
 .ch-meta.err-meta {
     color: var(--warn-fg);
@@ -906,33 +971,27 @@ pub const SHEET: &str = css!(
 }
 .ch-toggles {
     display: flex;
-    gap: 14px;
+    gap: 6px;
     flex: none;
-    align-items: flex-start;
-    /* The row centers this box (switch + caption) on the Watch button;
-       the top margin re-centers on the switch track itself, dropping it
-       by half the caption block once flex centering is accounted for. */
-    margin-top: 16px;
+    align-items: center;
 }
 .toggle-unit {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 3px;
+    width: 62px;
 }
 .toggle-caption {
-    font-size: 9.5px;
-    font-variation-settings: "wght" 800, "wdth" 92;
-    font-weight: 800;
-    letter-spacing: 0.08em;
+    font-size: 11px;
     color: var(--ink-3);
     white-space: nowrap;
 }
 .watch-row-btn {
     flex: none;
-    border: 1px solid var(--ink);
-    background-color: var(--ink);
-    color: var(--paper);
+    border: 1px solid var(--blue);
+    background-color: var(--blue);
+    color: var(--on-color);
     border-radius: 8px;
     padding: 7px 12px;
     font-family: UIFont, Archivo, sans-serif;
@@ -947,8 +1006,8 @@ pub const SHEET: &str = css!(
     gap: 5px;
 }
 .watch-row-btn:hover {
-    background-color: var(--ink-2);
-    border-color: var(--ink-2);
+    background-color: oklch(0.488 0.243 264.4);
+    border-color: oklch(0.488 0.243 264.4);
 }
 .row-status-word {
     flex: none;
@@ -964,7 +1023,7 @@ pub const SHEET: &str = css!(
     border: 1px solid var(--line);
     background-color: transparent;
     color: var(--ink-3);
-    border-radius: 4px;
+    border-radius: 6px;
     font-size: 14px;
     line-height: 1;
     padding: 0;
@@ -976,7 +1035,9 @@ pub const SHEET: &str = css!(
     transition-duration: 120ms;
 }
 .channel-row:hover .pin-btn,
-.channel-row:hover .row-remove-btn {
+.channel-row:hover .row-remove-btn,
+.pin-btn:focus-visible,
+.row-remove-btn:focus-visible {
     opacity: 1;
 }
 .pin-btn.is-pinned {
@@ -1000,12 +1061,10 @@ pub const SHEET: &str = css!(
     gap: 10px;
     padding: 9px 12px 7px;
     border-bottom: 1px solid var(--line-2);
-    font-size: 11px;
-    font-variation-settings: "wght" 800, "wdth" 92;
-    font-weight: 800;
-    letter-spacing: 0.09em;
+    font-size: 12.5px;
+    font-variation-settings: "wght" 600, "wdth" 92;
+    font-weight: 600;
     color: var(--ink-2);
-    text-transform: uppercase;
 }
 .merged-subhead .head-note {
     font-size: 12px;
@@ -1018,7 +1077,6 @@ pub const SHEET: &str = css!(
     gap: 9px;
     padding: 7px 12px;
     border-bottom: 1px solid var(--line-2);
-    border-left: 3px solid var(--channel-color, transparent);
     border-radius: 0;
     align-items: flex-start;
     transition-property: background-color;
@@ -1056,7 +1114,7 @@ pub const SHEET: &str = css!(
     text-overflow: ellipsis;
 }
 .rec-status {
-    font-size: 11px;
+    font-size: 12px;
     font-variation-settings: "wght" 700, "wdth" 92;
     font-weight: 700;
     flex: none;
@@ -1068,7 +1126,7 @@ pub const SHEET: &str = css!(
     color: var(--ok-fg);
 }
 .rec-status.writing {
-    color: var(--warn-fg);
+    color: oklch(0.78 0.14 302);
 }
 .rec-status.gap {
     color: oklch(0.730 0.140 76.3);
@@ -1089,7 +1147,7 @@ pub const SHEET: &str = css!(
 }
 .rec-bar {
     height: 5px;
-    border-radius: 0;
+    border-radius: 999px;
     background-color: var(--raised);
     margin-top: 5px;
     overflow: hidden;
@@ -1102,10 +1160,10 @@ pub const SHEET: &str = css!(
     top: 0;
     bottom: 0;
     background-color: var(--ink-3);
-    border-radius: 0;
+    border-radius: 999px;
 }
 .rec-bar__fill.writing {
-    background-color: var(--amber);
+    background-color: var(--violet);
 }
 .orient-tag {
     display: inline-block;
@@ -1346,11 +1404,9 @@ pub const SHEET: &str = css!(
 }
 .settings-subhead {
     padding: 10px 0 2px;
-    font-size: 11px;
-    font-variation-settings: "wght" 800, "wdth" 92;
-    font-weight: 800;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
+    font-size: 12.5px;
+    font-variation-settings: "wght" 600, "wdth" 92;
+    font-weight: 600;
     color: var(--ink-2);
 }
 .remote-daemon {
@@ -1362,11 +1418,9 @@ pub const SHEET: &str = css!(
     gap: 7px;
 }
 .remote-daemon__title {
-    font-size: 11px;
-    font-variation-settings: "wght" 800, "wdth" 92;
-    font-weight: 800;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
+    font-size: 12.5px;
+    font-variation-settings: "wght" 600, "wdth" 92;
+    font-weight: 600;
     color: var(--ink-2);
 }
 .remote-fields {
@@ -1418,7 +1472,7 @@ pub const SHEET: &str = css!(
     line-height: 1;
 }
 .account-row__avatar.signed-out {
-    background-color: oklch(0.447 0.019 285.6);
+    background-color: oklch(0.439 0 0);
 }
 .account-row__main {
     flex: 1;
@@ -2022,7 +2076,7 @@ pub const SHEET: &str = css!(
     display: flex;
     overflow-x: scroll;
     overflow-y: hidden;
-    --zgui-scrollbar-thumb: oklch(0.356 0.015 285.6);
+    --zgui-scrollbar-thumb: oklch(0.32 0 0);
 }
 .cand-row {
     display: flex;
